@@ -49,8 +49,24 @@ _T = {
               r"|\beach (run|time|trace)\b|\bconsistent\w*\b|\bdoes ?n[o']t change\b"
               r"|\bnever changes?\b",
     "sqrt": r"\bsqrt\b|\bsquare root\b|\broot\b|\bhalve\w*\b|\bhalf\b|\bhalved\b"
-            r"|\b2 times smaller\b|\btwice as (small|clean|clear)\b",
+            r"|\b2 times smaller\b|\btwice as (small|clean|clear)\b"
+            r"|\bfactor of (2|two)\b|\bby (2|two)\b|\b(2|two) ?x\b|\b50 ?%",
+    "neg": g._T["neg"] + r"|\bnothing\b|\bunrelated\b|\bindependent\b|\birrelevant\b"
+           r"|\bdoes ?n[o']t matter\b|\bunable\b",
 }
+# Wider wording accepted for some shared patterns (both levels' lists are reused).
+_T["count"] += (r"|\b\d+\s+(ones?|1s|multipl\w*|bits?)\b|\bcalculat\w*\b|\bwork out\b"
+                r"|\bfigure out\b|\bhow much\b")
+_T["hw"] += (r"|\bnumbers?\b|\bworking on\b|\bprocess\w*\b|\bcalculat\w*\b"
+             r"|\bintermediate\b|\bresults?\b|\boperands?\b|\bhow many (1s|ones|1 bits)\b")
+_T["signal"] += (r"|\bsquar\w*\b|\bmultipl\w*\b|\bindividual\w*\b|\bseparate\w*\b"
+                 r"|\bevery bit\b|\beach bit\b|\bsteps?\b|\btraces?\b|\bpower\b")
+_T["always"] += (r"|\b(0|zero)[- ]?bits?\b|\bzeros\b|\bextra multipl\w*\b|\bdummy\b"
+                 r"|\bwaste\w*\b|\bno matter what\b|\bconstant[- ]time\b")
+_T["cancel"] += (r"|\bremov\w*\b|\bclean\w*\b|\bsmooth\w*\b|\bget rid\b|\bfilter\w*\b"
+                 r"|\baway\b|\bbalanc\w*\b|\bevens? out\b|\bevened out\b|\bwash\w* out\b")
+_T["noise"] += r"|\berrors?\b|\bvariation\w*\b|\bvar(y|ies)\b"
+_T["same"] += r"|\bequal\b|\bindistinguishable\b|\bcan(no|')t (tell|distinguish)\b"
 PATTERNS = {k: re.compile(v, re.IGNORECASE) for k, v in _T.items()}
 
 P = {"R1": 3, "R2": 2, "R3": 2}           # the usual 3 + 2 + 2 split
@@ -108,7 +124,7 @@ LEVEL1 = [
             ("R1", ("time", "same"),
              "No: both keys take the same time on average.",
              "Compare the average run time of the two keys."),
-            ("R2", ("count", "one"),
+            ("R2", ("count", "one|mult"),
              "Timing only depends on how many bits are 1.",
              "What is the only property of the key that changes the total time?"),
             ("R3", ("where", "neg"),
@@ -143,7 +159,9 @@ _L2 = power_rules.LEVELS["level2"]
 LEVEL2 = [
     {   # 1: the original question
         "question": _L2["question"],
-        "rubric": _L2["rubric"],
+        # same rubric as power_rules, but R1 also accepts "an extra / longer block"
+        "rubric": [(("R1", ("mult|long", "one")) + r[2:]) if r[0] == "R1" else r
+                   for r in _L2["rubric"]],
         "points": dict(_L2["points"]),
     },
     {   # 2: power vs timing
@@ -313,9 +331,8 @@ def release(save, level_id):
 
 def score(question, text):
     """[(rubric_id, met, description, hint), ...] for an answer to `question`.
-    Only the patterns this question uses take part in the keyword-stuffing
-    check, so adding patterns for other questions never changes this one."""
-    keys = {n for _, needs, _, _ in question["rubric"] for n in needs}
+    A "|" in a rubric entry means either pattern will do (e.g. "one|mult")."""
+    keys = {k for _, needs, _, _ in question["rubric"] for n in needs for k in n.split("|")}
     rx = {k: PATTERNS[k] for k in keys}
     return g.score_with_rubric(text, question["rubric"], rx)
 

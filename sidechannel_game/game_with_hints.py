@@ -162,30 +162,58 @@ def hint_unlocked(index: int, wrong_attempts: int) -> bool:
     return wrong_attempts >= index
 
 
+# Little words that real sentences are full of and keyword lists are not.
+# (Words that are also answer keywords here, like "not", "same" or "one", are
+# deliberately left out so a list of keywords can't pass for a sentence.)
+_FUNCTION_WORDS = set("""
+a an the this that these those it its it's is are was were be been being am do does
+did has have had will would can could should may might must of to in on at by for
+from with as into onto than then so because since but and or which who what how why
+there their they them we you your i me my he she his her about after before through
+up down over again still very too also just while
+""".split())
+
+
+def _normalise(text: str) -> str:
+    """Make common ways of writing things look alike before matching."""
+    t = text.replace("\u2019", "'")
+    t = re.sub(r"\b([01])'s\b", r"\1s", t)                  # 1's -> 1s
+    t = re.sub(r"\bt_?m\b", "t_M multiply", t, flags=re.I)    # t_M is the multiply time
+    t = re.sub(r"\bt_?s\b", "t_S square", t, flags=re.I)      # t_S is the square time
+    t = re.sub(r"(?<=\w)/(?=\w)", " / ", t)                     # noise/jitter -> noise / jitter
+    return t
+
+
+def _is_prose(words: list[str]) -> bool:
+    """True for a real sentence, False for a fragment or a list of keywords."""
+    if len(words) < 4:
+        return False
+    small = sum(1 for w in words if w.lower() in _FUNCTION_WORDS)
+    return small >= 1 and small / len(words) >= 0.1
+
+
 def _sentences(text: str, rx: dict | None = None) -> list[str]:
-    """Split into sentences, dropping fragments that look like keyword lists."""
-    rx = _RX if rx is None else rx
-    parts = re.split(r"(?<=[.!?;])\s+|\n+", text.strip())
-    keep = []
-    for p in parts:
-        words = re.findall(r"[\w'+-]+", p)
-        if len(words) < 6:
-            continue
-        hits = sum(1 for w in words if any(r.fullmatch(w) or r.search(f" {w} ")
-                                           for r in rx.values()))
-        if hits / len(words) <= 0.5:  # mostly real prose, not stuffed keywords
-            keep.append(p)
-    return keep
+    """Split into sentences, dropping fragments and keyword lists. `rx` is
+    unused but kept for older callers."""
+    parts = re.split(r"(?<=[.!?])\s+|\n+", _normalise(text).strip())
+    return [p for p in parts if _is_prose(re.findall(r"[\w'+-]+", p))]
 
 
 def score_with_rubric(text: str, rubric, rx: dict) -> list[tuple[str, bool, str, str]]:
     """Score `text` against any rubric [(id, needs, description, hint), ...].
-    An item is met when ONE real sentence matches every pattern in `needs`
-    (keys of `rx`). Also used by Levels 2 and 3 (power_rules.py)."""
-    sents = _sentences(text, rx)
+
+    An item is met when every entry of `needs` is found in ONE
+    real sentence, or in two sentences next to each other (students often split
+    one idea over two sentences: "A 1 bit adds a multiply. That takes longer.").
+    An entry is a key of `rx`, or several keys joined by "|" meaning any one of
+    them will do ("one|mult"). Fragments and keyword lists don't count.
+    Also used by Levels 2 and 3."""
+    sents = _sentences(text)
+    windows = sents + [a + " " + b for a, b in zip(sents, sents[1:])]
     out = []
     for rid, needs, desc, hint in rubric:
-        met = any(all(rx[n].search(s) for n in needs) for s in sents)
+        met = any(all(any(rx[k].search(w) for k in n.split("|")) for n in needs)
+              for w in windows)
         out.append((rid, met, desc, hint))
     return out
 

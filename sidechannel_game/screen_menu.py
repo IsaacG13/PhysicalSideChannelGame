@@ -432,6 +432,12 @@ class MenuScreen(tk.Frame):
             audio.play("wrong")
             self._popup_say("LOCKED: PASS %s FIRST" % rows[i - 1][1].split(" - ")[0])
             return
+        if self.save.is_complete(sub, real=True) and not self.save.is_perfect(sub):
+            # Replaying a passed part would only be practice (not recorded), so a
+            # better score would be lost: treat it as a retry, with the same
+            # "Retry level?" confirmation as the arrow.
+            self._popup_retry(i)
+            return
         audio.play("click")
         self.app.open_level(sub)
 
