@@ -8,7 +8,11 @@ The game logic is NOT in this file. It is reused from game_with_hints.py:
 so changing a rule there (jitter, t_S, hints, rubric words) changes it here.
 This file only draws the screens and talks to the save file.
 
-Flow:  lab (measure + submit bit count)  ->  short answer  ->  results
+The level has two parts, played and scored separately (progress.SUBLEVELS):
+    Level 1A  trace challenge: the lab (measure + submit the bit count), 3 pts
+    Level 1B  short response:  explain it in writing (question_pools.py), 7 pts
+Solving 1A (on any attempt) moves straight on to 1B. A part that was not
+done perfectly can be retried from the main menu's level pop-up.
 
 Lab rules (numbers live in game_with_hints.py):
   * at most MAX_BATCHES batches of runs; the plot's colour key (legend) can be
@@ -30,12 +34,14 @@ The player's seed picks the key: TimingSimulator is seeded with the saved seed.
 Saving (progress.py)
   * after every bit-count submission the attempts used are saved, so leaving
     and coming back cannot reset the "3 attempts" limit
-  * the level is scored when the written explanation is submitted:
-      bit count 3 / 2 / 1 points (attempt 1 / 2 / 3), explanation 7 points
-      (g.RUBRIC_POINTS), 10 in total
-  * 70% or more (progress.PASS_FRACTION) passes and unlocks Level 2; less
-    fails the level: the player gets a NEW seed (new key) and must replay it
-  * a completed level can be replayed as PRACTICE; practice never changes the
+  * 1A is scored when the bit count is solved (3 / 2 / 1 points for attempt
+    1 / 2 / 3) or all 3 attempts are wrong: that fails 1A and gives the player
+    a NEW seed (new key)
+  * 1B is scored when the answer is submitted (7 points); 70%
+    (progress.PASS_FRACTION) passes, less fails and the next try gets a
+    different question
+  * Level 2 unlocks when 1A and 1B are both passed
+  * a completed part can be replayed as PRACTICE; practice never changes the
     saved record or score
 
 Scores are kept in the save file (score / max_score) and shown on the menu.
@@ -58,17 +64,20 @@ import retro
 from retro import C, Pips, RetroButton, font, panel, px, style_axes, topbar
 
 BIT_MAX = g.points_for_attempt(1)            # 3 points for the bit count
-MAX_SCORE = BIT_MAX + g.SA_MAX_POINTS        # + 7 for the explanation = 10
+SA_MAX = progress.MAX_SCORES["level1b"]      # 7 for the written answer
 COL_W_BASE = 290            # width of the left and right columns (96-DPI pixels)
 
 
 class Level1Screen(tk.Frame):
-    def __init__(self, master, app):
+    def __init__(self, master, app, part="a"):
         super().__init__(master, bg=C["bg"])
         self.app, self.save, self.F = app, app.save, app.fonts
         self.root = app.root
-        self.practice = self.save.is_complete("level1")
+        self.part = part                           # "a" trace challenge, "b" short response
+        self.sub_id = "level1" + part
+        self.practice = self.save.is_complete(self.sub_id, real=True)
         self.sim = g.TimingSimulator(student_id=str(self.save.seed))
+        self.new_seed = None
 
         # --- state of this visit --------------------------------------------
         self.times = np.empty(0)
@@ -87,15 +96,22 @@ class Level1Screen(tk.Frame):
         self.tour = None
         self._modal_close = None
         self._hint_view = 0
-        if not self.practice:                      # resume where the player left off
-            rec = self.save.level("level1")
+        rec = self.save.data["levels"].get("level1a", {})
+        if part == "b" or not self.practice:       # resume where the player left off
             self.attempt = int(rec.get("attempt", 0))
-            self.bit_points = int(rec.get("bit_points", 0))
+            self.bit_points = int(rec.get("score", rec.get("bit_points", 0)))
             self.bits_done = bool(rec.get("bits_done", False))
             self.guesses = [int(x) for x in rec.get("guesses", [])]
+        if part == "b":
+            self.bits_done = True
+            self.ones = int(rec.get("ones", self.sim.ones))   # the key 1A was played with
+        else:
+            self.ones = self.sim.ones
 
         # --- frame: top bar + a stage that is swapped between views ------------
-        self.bar, right = topbar(self, self.F, "LEVEL 1  -  TIMING ATTACK", "", self.app.show_menu)
+        kicker = ("LEVEL 1A  -  TRACE CHALLENGE" if part == "a"
+                  else "LEVEL 1B  -  SHORT RESPONSE")
+        self.bar, right = topbar(self, self.F, kicker, "", self.app.show_menu)
         tools = tk.Frame(self.bar, bg=C["bg"])
         tools.pack(side="right", padx=(0, 14))
         self.restart_btn = RetroButton(tools, "RESTART", self.confirm_restart,
@@ -112,7 +128,11 @@ class Level1Screen(tk.Frame):
 
         self.stage = tk.Frame(self, bg=C["bg"])
         self.stage.pack(fill="both", expand=True)
-        self.show_lab()
+        if part == "a":
+            self.show_lab()
+        else:
+            self.feedback = tk.Label(self)          # (retry notices go nowhere in 1B)
+            self.show_short_answer()
 
     # ------------------------------------------------------------------ utils
     def _clear(self):
@@ -125,11 +145,20 @@ class Level1Screen(tk.Frame):
         self.bar.title_lbl.config(text=text)
 
     def _score_text(self):
-        return "SCORE  %d / %d" % (self.bit_points + self.sa_points, MAX_SCORE)
+        if self.part == "a":
+            return "SCORE  %d / %d" % (self.bit_points, BIT_MAX)
+        return "SCORE  %d / %d" % (self.sa_points, SA_MAX)
 
     def _persist(self, **fields):
         if not self.practice:
-            self.save.update_level("level1", **fields)
+            self.save.update_level("level1a", **fields)
+
+    def _b_done(self):
+        """Has the short response been submitted? (Unlocks the full explanation.)"""
+        return self.sa_done or self.save.is_complete("level1b", real=True)
+
+    def go_to_b(self):
+        self.app.open_level("level1b")
 
     # =========================================================================
     # View 1: the lab
@@ -251,8 +280,7 @@ class Level1Screen(tk.Frame):
                                     font=F["small"])
         self.hint_btn.pack(fill="x", pady=(8, 0))
 
-        self.next_btn = RetroButton(right, "CONTINUE: EXPLAIN >", self.show_short_answer,
-                                    font=F["btn"])
+        self.next_btn = RetroButton(right, "", self.go_to_b, font=F["btn"])
 
         # ---- centre: statistics and plots ------------------------------------------
         mid = tk.Frame(body, bg=C["bg"])
@@ -537,7 +565,52 @@ class Level1Screen(tk.Frame):
             self.feedback.config(fg=C["bad"], text=msg)
         self._persist(attempt=self.attempt, bits_done=self.bits_done,
                       bit_points=self.bit_points, guesses=list(self.guesses))
+        if self.bits_done:
+            self._finish_trace()
         self._refresh()
+
+    def _finish_trace(self):
+        """1A is over: record it, then offer the way on (1B) or a new try."""
+        solved = self.bit_points > 0
+        if not self.practice:
+            if solved:
+                self.save.mark_complete("level1a", attempt=self.attempt, bits_done=True,
+                                        guesses=list(self.guesses), ones=self.sim.ones,
+                                        score=self.bit_points, max_score=BIT_MAX)
+            else:                                  # all 3 wrong: new seed, replay 1A
+                self.new_seed = self.save.fail_level("level1a", 0, BIT_MAX)
+        F = self.F
+        if solved:
+            body, close = self._modal("LEVEL 1A COMPLETE",
+                                      "Trace challenge: %d / %d points"
+                                      % (self.bit_points, BIT_MAX), width=560)
+            text = ("Full marks!" if self.bit_points == BIT_MAX else
+                    "Solved on attempt %d. You can retry Level 1A from the main menu for "
+                    "full points (that scrambles the seed)." % self.attempt)
+            text += "\n\nNext: Level 1B - explain your reasoning in writing."
+        else:
+            body, close = self._modal("LEVEL 1A FAILED", "Trace challenge: 0 / %d points"
+                                      % BIT_MAX, width=560)
+            text = "All 3 attempts were wrong. The key had %d one-bits." % self.sim.ones
+            if self.new_seed:
+                text += (" Your tampering has scrambled the seed (new seed: %s), so the "
+                         "lock now has a different key." % self.new_seed)
+        if self.practice:
+            text += "\n\n(Practice run: your record was not changed.)"
+        tk.Label(body, text=text, bg=C["panel2"], fg=C["text"], font=F["small"],
+                 wraplength=px(500), justify="left").pack(anchor="w", pady=(0, 14))
+        row = tk.Frame(body, bg=C["panel2"])
+        row.pack(fill="x")
+        if solved:
+            RetroButton(row, "CONTINUE TO LEVEL 1B >", self.go_to_b,
+                        font=F["btn"]).pack(side="right")
+            RetroButton(row, "STAY HERE", close, kind="secondary",
+                        font=F["btn"]).pack(side="right", padx=(0, 10))
+        else:
+            RetroButton(row, "TRY AGAIN", self.restart, font=F["btn"]).pack(side="right")
+            RetroButton(row, "BACK TO MENU", lambda: self.app.show_menu(
+                message=self.app.fail_message("level1a", self.new_seed), seconds=6),
+                kind="secondary", font=F["btn"]).pack(side="right", padx=(0, 10))
 
     def _refresh(self):
         left = g.MAX_ATTEMPTS - self.attempt
@@ -569,11 +642,17 @@ class Level1Screen(tk.Frame):
                     text=("CORRECT!  +%d points" % self.bit_points) if self.bit_points
                     else "INCORRECT. No attempts left.")
             self.guess.config(state="disabled")
-            self.explain_btn.config(text="SEE EXPLANATION" if self.sa_done
+            self.explain_btn.config(text="SEE EXPLANATION" if self._b_done()
                                     else "SEE THE ANSWER")
             if not self.explain_btn.winfo_ismapped():
                 self.explain_btn.pack(fill="x", pady=(8, 0))
             self.hint_panel.outer.pack_forget()     # hints are only for the bit-count puzzle
+            if self.bit_points:
+                self.next_btn.config(text="CONTINUE: LEVEL 1B >")
+                self.next_btn.command = self.go_to_b
+            else:
+                self.next_btn.config(text="TRY AGAIN (NEW SEED) >")
+                self.next_btn.command = self.restart
             self.next_btn.pack(fill="x", pady=(12, 0))
         self.score_lbl.config(text=self._score_text())
         self._refresh_hint()
@@ -671,7 +750,7 @@ class Level1Screen(tk.Frame):
         if not self.bits_done:
             return
         F = self.F
-        k = self.sim.ones
+        k = self.ones
         solved = self.bit_points > 0
         body, close = self._modal("THE ANSWER", "The key has %d one-bits" % k)
         W = px(590)
@@ -685,7 +764,7 @@ class Level1Screen(tk.Frame):
                  + ("" if solved else "   -   Correct answer: %d" % k),
                  C["good"] if solved else C["bad"], F["smallb"])
 
-        if not self.sa_done:
+        if not self._b_done():
             # Before the written explanation is in, only the number is shown: the
             # reasoning would otherwise be copied straight into the short answer.
             para("The full explanation - why timing reveals this, worked out from "
@@ -723,21 +802,15 @@ class Level1Screen(tk.Frame):
         RetroButton(body, "GOT IT", close, font=F["btn"]).pack(anchor="e")
 
     # ------------------------------------------------------ restart / back
-    def back_to_lab(self):
-        """Short answer -> lab, keeping the draft and all measurements."""
-        try:
-            self.answer_draft = self.answer.get("1.0", "end").rstrip("\n")
-        except (tk.TclError, AttributeError):
-            pass
-        self.show_lab()
-
     def _restart_needs_new_seed(self):
+        if self.new_seed:                          # failing already gave a new seed
+            return False
         return not self.practice and (self.attempt > 0 or self.bits_done)
 
     def confirm_restart(self):
         new_seed = self._restart_needs_new_seed()
-        body, close = self._modal("RESTART", "Restart Level 1?", width=520)
-        text = ("Your measurements, hints and written draft will be cleared.")
+        body, close = self._modal("RESTART", "Restart Level 1A?", width=520)
+        text = ("Your measurements and hints will be cleared.")
         if new_seed:
             text += (" Because you have already submitted an answer, you will get a NEW "
                      "seed: the lock gets a different key, and your attempts start again "
@@ -755,8 +828,10 @@ class Level1Screen(tk.Frame):
 
     def restart(self):
         seed = self.save.reseed() if self._restart_needs_new_seed() else None
-        question_pools.release(self.save, "level1")
-        self.app.open_level("level1")              # builds a fresh screen
+        if seed and not self.practice:
+            self.save.data["levels"].pop("level1a", None)
+            self.save.save()
+        self.app.open_level("level1a")             # builds a fresh screen
         if seed:
             self.app.screen.feedback.config(
                 fg=C["warn"], text="Level restarted with a new seed (%s)." % seed)
@@ -768,16 +843,20 @@ class Level1Screen(tk.Frame):
         self._clear()
         F = self.F
         if self.question is None:                  # random pick, never the last one again
-            _, self.question = question_pools.pick(self.save, "level1")
+            self.q_index, self.question = question_pools.pick(self.save, "level1")
         self._title("Explain your reasoning")
         self.help_btn.grid_remove()
-        self.restart_btn.grid_remove() if self.sa_done else self.restart_btn.grid()
+        self.restart_btn.grid_remove()
         wrap = tk.Frame(self.stage, bg=C["bg"])
         wrap.pack(fill="both", expand=True, padx=24, pady=(0, 20))
 
         q = panel(wrap, "Short answer", F, fill="both", expand=True)
-        tk.Label(q, justify="left", wraplength=px(1000), bg=C["panel"], fg=C["text"], font=F["h2"],
-                 text=self.question["question"]).pack(anchor="w")
+        self.q_lbl = tk.Label(q, justify="left", wraplength=px(1000), bg=C["panel"],
+                              fg=C["text"], font=F["h2"], text=self.question["question"])
+        self.q_lbl.pack(anchor="w")
+        if self.save.dev_mode:                     # developer mode: browse the pool
+            self.dev_q_btn = question_pools.dev_cycle_button(
+                q, self, "level1", F, bg=C["panel"])
         tk.Label(q, text="Answer in your own words. You can submit once.", bg=C["panel"],
                  fg=C["muted"], font=F["small"]).pack(anchor="w", pady=(4, 10))
         self.answer = tk.Text(q, height=8, wrap="word", bg=C["inset"], fg=C["text"],
@@ -797,9 +876,6 @@ class Level1Screen(tk.Frame):
         self.sa_submit = RetroButton(bottom, "SUBMIT EXPLANATION", self.submit_answer,
                                      kind="blue", font=F["btn"], sound=None)
         self.sa_submit.pack(side="right")
-        self.sa_back = RetroButton(bottom, "< BACK TO LAB", self.back_to_lab,
-                                   kind="secondary", font=F["btn"])
-        self.sa_back.pack(side="right", padx=(0, 10))
         self.answer.bind("<KeyRelease>", lambda e: self.wc.config(
             text="%d words" % len(self.answer.get("1.0", "end").split()), fg=C["muted"]))
         self.sa_result = tk.Frame(q, bg=C["panel"])
@@ -816,29 +892,25 @@ class Level1Screen(tk.Frame):
         self.sa_done = True
         self.answer_draft = ""
         self.sa_submit.set_enabled(False)
-        self.sa_back.pack_forget()
-        self.restart_btn.grid_remove()
+        if getattr(self, "dev_q_btn", None) is not None:
+            self.dev_q_btn.destroy()
         self.answer.config(state="disabled", fg=C["muted"])
         results = question_pools.score(self.question, text)
         pts = self.question["points"]
         self.sa_points = sum(pts[rid] for rid, met, _, _ in results if met)
         question_pools.release(self.save, "level1")   # next time: a different question
         self.score_lbl.config(text=self._score_text())
-        score = self.bit_points + self.sa_points
-        self.passed = progress.passed(score, MAX_SCORE)
+        self.passed = progress.passed(self.sa_points, SA_MAX)
         audio.play("correct" if self.passed else "wrong")
-        self.new_seed = None
-        if not self.practice:                        # the level is now scored
+        if not self.practice:                        # 1B is now scored
             if self.passed:
-                self.save.mark_complete(
-                    "level1", attempt=self.attempt, bits_done=True,
-                    bit_points=self.bit_points, sa_points=self.sa_points, score=score,
-                    max_score=MAX_SCORE, answer=text)
-            else:                                    # failed: new seed, replay needed
-                self.new_seed = self.save.fail_level("level1", score, MAX_SCORE)
+                self.save.mark_complete("level1b", score=self.sa_points, max_score=SA_MAX,
+                                        answer=text, question=self.q_index)
+            else:                                    # failed: a new question next time
+                self.save.fail_level("level1b", self.sa_points, SA_MAX)
 
         tk.Label(self.sa_result, text="Explanation: %d / %d points"
-                 % (self.sa_points, g.SA_MAX_POINTS),
+                 % (self.sa_points, SA_MAX),
                  bg=C["panel"], fg=C["text"], font=F["h2"]).pack(anchor="w", pady=(0, 6))
         for rid, met, desc, hint in results:
             row = tk.Frame(self.sa_result, bg=C["panel"])
@@ -863,8 +935,10 @@ class Level1Screen(tk.Frame):
         self._clear()
         F = self.F
         passed = getattr(self, "passed", True)
-        total = self.bit_points + self.sa_points
-        self._title("Level complete" if passed else "Level failed")
+        a_res = self.save.result("level1a")
+        a_pts = a_res[0] if a_res else 0
+        total = a_pts + self.sa_points
+        self._title("Level 1B complete" if passed else "Level 1B failed")
         self.help_btn.grid_remove()
         self.restart_btn.grid_remove()
         wrap = tk.Frame(self.stage, bg=C["bg"])
@@ -872,13 +946,14 @@ class Level1Screen(tk.Frame):
 
         top = tk.Frame(wrap, bg=C["bg"])
         top.pack(fill="x")
-        need = int(-(-progress.PASS_FRACTION * MAX_SCORE // 1))      # 7 of 10
-        cards = [("Bit count", "%d / %d" % (self.bit_points, BIT_MAX),
-                  "solved on attempt %d" % self.attempt if self.bit_points else "not solved"),
-                 ("Explanation", "%d / %d" % (self.sa_points, g.SA_MAX_POINTS),
-                  "rubric points 1 & 2"),
-                 ("Level total", "%d / %d" % (total, MAX_SCORE),
-                  "PASSED" if passed else "FAILED - %d needed to pass" % need)]
+        need = int(-(-progress.PASS_FRACTION * SA_MAX // 1))         # 5 of 7
+        cards = [("1A Trace challenge", "%d / %d" % (a_pts, BIT_MAX),
+                  "solved on attempt %d" % self.attempt if a_pts and self.attempt
+                  else ("solved" if a_pts else "not solved yet")),
+                 ("1B Short response", "%d / %d" % (self.sa_points, SA_MAX),
+                  "PASSED" if passed else "FAILED - %d needed to pass" % need),
+                 ("Level 1 total", "%d / %d" % (total, progress.MAX_SCORES["level1"]),
+                  "LEVEL COMPLETE" if self.save.is_complete("level1") else "")]
         for i, (title, val, sub) in enumerate(cards):
             outer = tk.Frame(top, bg=C["border"])
             outer.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 12, 0))
@@ -889,23 +964,20 @@ class Level1Screen(tk.Frame):
                      font=F["label"]).pack(anchor="w", padx=16, pady=(12, 0))
             tk.Label(inner, text=val, bg=C["panel"], fg=C["amber"] if i == 2 else C["text"],
                      font=F["big"]).pack(anchor="w", padx=16)
-            sub_fg = C["muted"] if i < 2 else (C["good"] if passed else C["bad"])
+            sub_fg = C["muted"] if i != 1 else (C["good"] if passed else C["bad"])
             tk.Label(inner, text=sub, bg=C["panel"], fg=sub_fg,
                      font=F["small"]).pack(anchor="w", padx=16, pady=(0, 12))
 
         if not passed:
-            fail = panel(wrap, "Level failed", F, fill="x", pady=(16, 0), accent="bad")
-            note = ("You need at least %d of %d points to pass. Score higher on "
-                    "Level 1 to unlock Level 2." % (need, MAX_SCORE))
-            if self.new_seed:
-                note += (" Your seed has been redone (new seed: %s), so the lock now "
-                         "has a different key - measure again from scratch." % self.new_seed)
-            elif self.practice:
+            fail = panel(wrap, "Level 1B failed", F, fill="x", pady=(16, 0), accent="bad")
+            note = ("You need at least %d of %d points to pass. Try Level 1B again from "
+                    "the menu - you will get a different question." % (need, SA_MAX))
+            if self.practice:
                 note += " (Practice run: your record was not changed.)"
             tk.Label(fail, text=note, bg=C["panel"], fg=C["text"], font=F["body"],
                      justify="left", wraplength=px(1060)).pack(anchor="w")
 
-        k = self.sim.ones
+        k = self.ones
         reveal = panel(wrap, "What you learned about the key", F, fill="x", pady=(16, 0))
         tk.Label(reveal, bg=C["panel"], fg=C["text"], font=F["body"], justify="left",
                  wraplength=px(1060), text=(
@@ -931,10 +1003,12 @@ class Level1Screen(tk.Frame):
         if self.practice:
             back = lambda: self.app.show_menu()
         elif passed:
-            back = lambda: self.app.show_menu(message="LEVEL 2 UNLOCKED!")
+            back = lambda: self.app.show_menu(
+                message="LEVEL 2 UNLOCKED!" if self.save.is_complete("level1")
+                else "LEVEL 1B PASSED!")
         else:
             back = lambda: self.app.show_menu(
-                message=self.app.fail_message("level1", self.new_seed), seconds=6)
+                message=self.app.fail_message("level1b"), seconds=6)
         RetroButton(btns, "BACK TO MENU", back, font=F["btn"]).pack(side="right")
         RetroButton(btns, "SEE FULL EXPLANATION", self.show_explanation, kind="secondary",
                     font=F["btn"]).pack(side="right", padx=(0, 10))

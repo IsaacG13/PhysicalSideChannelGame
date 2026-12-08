@@ -84,6 +84,9 @@ class App:
             self.close_audio_menu()
             return
         if self.level_id is None:
+            handler = getattr(self.screen, "on_escape", None)   # e.g. the menu's pop-up
+            if handler is not None:
+                handler()
             return
         close_popup = getattr(self.screen, "_modal_close", None)
         if close_popup is not None:
@@ -138,19 +141,22 @@ class App:
         self.save.new_game(seed)
         self.show_menu()
 
-    def open_level(self, level_id):
+    def open_level(self, level_id, retry_seed=None):
+        """Open a level, or one part of Levels 1-3 ("level1a" = trace
+        challenge, "level1b" = short response). retry_seed: the new seed after
+        a retry from the menu (shown in the level)."""
         if level_id == "intro":
             from screen_intro import IntroScreen
             self._swap(lambda parent: IntroScreen(parent, self))
-        elif level_id == "level1":
+        elif level_id in ("level1a", "level1b"):
             from screen_level1 import Level1Screen
-            self._swap(lambda parent: Level1Screen(parent, self))
-        elif level_id == "level2":              # prototype
+            self._swap(lambda parent: Level1Screen(parent, self, part=level_id[-1]))
+        elif level_id in ("level2a", "level2b"):              # prototype
             from screen_power import Level2Screen
-            self._swap(lambda parent: Level2Screen(parent, self))
-        elif level_id == "level3":              # prototype
+            self._swap(lambda parent: Level2Screen(parent, self, part=level_id[-1]))
+        elif level_id in ("level3a", "level3b"):              # prototype
             from screen_power import Level3Screen
-            self._swap(lambda parent: Level3Screen(parent, self))
+            self._swap(lambda parent: Level3Screen(parent, self, part=level_id[-1]))
         elif level_id == "review":
             from screen_review import ReviewScreen
             self._swap(lambda parent: ReviewScreen(parent, self))
@@ -159,6 +165,9 @@ class App:
                 self.screen.say("COMING SOON")
             return
         self.level_id = level_id
+        if retry_seed and hasattr(self.screen, "feedback"):
+            self.screen.feedback.config(
+                fg=C["warn"], text="Retry: new seed %s." % retry_seed)
 
 
 def main():

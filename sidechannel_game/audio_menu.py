@@ -4,8 +4,8 @@ a level (Introduction, Levels 1-3, Review).
 
 Everything behind it is covered by an opaque black wall; in the middle is a
 small card with the SOUND FX and MUSIC toggles and a RESUME button. ESC (or
-RESUME) closes it again. The toggles are the same settings as the two icons
-in the top-right corner of the main menu.
+RESUME) closes it again. The toggles are the same pixel icons (and the same
+settings) as the two in the top-right corner of the main menu.
 
 retro_game.App owns the ESC key: it closes this menu if it is open, otherwise
 closes a level's pop-up if one is showing, otherwise opens this menu.
@@ -13,8 +13,12 @@ closes a level's pop-up if one is showing, otherwise opens this menu.
 
 import tkinter as tk
 
+import numpy as np
+
 import audio
-from retro import C, RetroButton, px
+import retro
+from retro import C, RetroButton, array_to_photo, px
+from screen_menu import TOGGLE_SPRITES, draw_toggle
 
 WALL = "#000000"            # the opaque wall behind the card
 
@@ -45,22 +49,33 @@ class AudioMenu(tk.Frame):
             tk.Label(grid, text=name, bg=C["panel2"], fg=C["text"], font=self.F["h2"],
                      anchor="w").grid(row=row, column=0, sticky="w", padx=(0, px(40)),
                                       pady=6)
-            btn = RetroButton(grid, "", lambda k=key: self.toggle(k), font=self.F["btn"],
-                              sound=None, width=5)
-            btn.grid(row=row, column=1, sticky="e", pady=6)
-            self.buttons[key] = btn
+            icon = tk.Label(grid, bg=C["panel2"], bd=0, highlightthickness=0,
+                            cursor="hand2")
+            icon.grid(row=row, column=1, sticky="e", pady=6)
+            icon.bind("<Button-1>", lambda e, k=key: self.toggle(k))
+            icon.bind("<Enter>", lambda e, k=key: self._hover(k))
+            icon.bind("<Leave>", lambda e: self._hover(None))
+            self.buttons[key] = icon
         grid.grid_columnconfigure(0, weight=1)
+        self.hot = None
         self._refresh()
 
-        tk.Label(body, text="Press ESC to return to the level.", bg=C["panel2"],
-                 fg=C["muted"], font=self.F["small"]).pack(anchor="w", pady=(18, 10))
-        RetroButton(body, "RESUME", self.close, font=self.F["btn"]).pack(anchor="e")
+        RetroButton(body, "RESUME", self.close, font=self.F["btn"]).pack(anchor="e",
+                                                                        pady=(18, 0))
+
+    def _hover(self, key):
+        self.hot = key
+        self._refresh()
 
     def _refresh(self):
-        for key, btn in self.buttons.items():
-            on = self.save.setting(key)
-            btn.config(text="ON" if on else "OFF")
-            btn.set_kind("good" if on else "secondary")
+        """Redraw both toggles with the main menu's pixel icons."""
+        zoom = max(2, int(round(4 * retro.UI["scale"])))
+        for key, icon in self.buttons.items():
+            _, sw, sh = TOGGLE_SPRITES[key]
+            buf = np.zeros((sh + 6, sw + 6, 3), dtype=np.uint8)
+            draw_toggle(buf, 0, 0, key, self.save.setting(key), hot=self.hot == key)
+            icon.image = array_to_photo(buf, zoom)
+            icon.config(image=icon.image)
 
     def toggle(self, key):
         on = self.save.toggle_setting(key)

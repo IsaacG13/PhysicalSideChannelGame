@@ -9,7 +9,9 @@ that is redrawn whenever something changes (hover, selection, blinking LED)
 and shown enlarged by a whole-number zoom. Menu text is drawn into that image
 with the built-in pixel font, so it looks the same on every operating system.
 
-Controls: mouse (hover + click) or keyboard (Up / Down / Enter).
+Controls: mouse (hover + click) or keyboard (Up / Down / Enter; Esc closes the
+level pop-up). Choosing Level 1, 2 or 3 opens a pop-up with its two parts (A trace
+challenge, B short response), each with a retry arrow or a check mark.
 
 Also on the menu: SOUND / MUSIC icons (top right), the DEV MODE button that
 unlocks every level for testing (temporary), and a hint that ESC opens the
@@ -28,7 +30,7 @@ import numpy as np
 import audio
 import pixelfont
 import scene_art
-from progress import LEVELS, PROTOTYPE_LEVELS
+from progress import LEVELS, PROTOTYPE_LEVELS, SUBLEVELS, level_name
 from retro import C, array_to_photo, rgb
 
 MIN_W, MIN_H = scene_art.SCENE_W, scene_art.SCENE_H   # smallest design size (art pixels)
@@ -93,6 +95,51 @@ MUSIC_ICON = [       # 9x8
 ]
 
 
+RETRY_ICON = [       # 9x8 red circular arrow: retry a part that wasn't perfect
+    "..####.#.",
+    ".#....##.",
+    "#....###.",
+    "#........",
+    "#.......#",
+    "#.......#",
+    ".#.....#.",
+    "..#####..",
+]
+RETRY_CONFIRM = ["RETRY LEVEL? THIS WILL", "ERASE YOUR PREVIOUS ATTEMPT"]
+POPUP_ROW = 21               # vertical distance between the parts in the pop-up
+
+TOGGLE_SPRITES = {"sfx": (SPEAKER_ICON, 11, 8), "music": (MUSIC_ICON, 9, 8)}
+PANEL = (22, 17, 44)         # fill of the small pixel boxes
+EDGE = (91, 75, 154)
+
+
+def box(buf, x0, y0, x1, y1, edge, fill=PANEL):
+    """A filled pixel box with a 1-pixel border."""
+    buf[y0:y1 + 1, x0:x1 + 1] = fill
+    buf[y0, x0:x1 + 1] = edge
+    buf[y1, x0:x1 + 1] = edge
+    buf[y0:y1 + 1, x0] = edge
+    buf[y0:y1 + 1, x1] = edge
+
+
+def draw_toggle(buf, x, y, key, on, hot=False):
+    """Draw the SOUND ("sfx") or MUSIC toggle with its top-left corner at x, y.
+    Muted shows a red cross. Returns the box (x0, y0, x1, y1). Also used by the
+    ESC audio menu (audio_menu.py)."""
+    sprite, sw, sh = TOGGLE_SPRITES[key]
+    x0, y0, x1, y1 = x, y, x + sw + 5, y + sh + 5
+    box(buf, x0, y0, x1, y1, AMBER if hot else EDGE)
+    ix, iy = x + 3, y + 3
+    color = (AMBER_HI if hot else CREAM) if on else DIM
+    pixelfont.draw_bitmap(buf, ix, iy, sprite, {"#": color})
+    if not on:                                  # red cross = muted
+        for k in range(sw):
+            yy = iy + int(k * (sh - 1) / max(1, sw - 1))
+            buf[yy, ix + k] = BAD
+            buf[iy + (sh - 1) - (yy - iy), ix + k] = BAD
+    return x0, y0, x1, y1
+
+
 class MenuScreen(tk.Frame):
     def __init__(self, master, app):
         super().__init__(master, bg=C["bg"])
@@ -112,6 +159,7 @@ class MenuScreen(tk.Frame):
         self.message, self.message_until = "", 0.0
         self.confirm_until = 0.0            # "click NEW GAME again" window
         self.hover_icon = None
+        self.popup = None                   # the level pop-up (parts A / B) while open
         self._after_ids = []                # one-shot timers (cancelled on destroy)
         self._blink_id = None               # the repeating LED blink timer
 
@@ -177,6 +225,8 @@ class MenuScreen(tk.Frame):
             tw = pixelfont.text_size(line)[0]
             pixelfont.draw_text(buf, self.sw - 6 - tw, ESC_HINT_Y + k * 9, line, MUTED,
                                 outline=INK)
+        if self.popup is not None:
+            self._draw_popup(buf)
         return buf
 
     def _draw_dev_toggle(self, buf):
@@ -238,32 +288,165 @@ class MenuScreen(tk.Frame):
     def _draw_icons(self, buf):
         """Sound-effects and music toggles in the top-right corner."""
         W = self.sw
-        specs = [("sfx", SPEAKER_ICON, 11, 8, W - 36, "SOUND"),
-                 ("music", MUSIC_ICON, 9, 8, W - 18, "MUSIC")]
-        for key, sprite, sw, sh, x, label in specs:
+        for key, x, label in (("sfx", W - 39, "SOUND"), ("music", W - 21, "MUSIC")):
             on = self.save.setting(key)
             hot = self.hover_icon == key
-            # backing box
-            bx0, by0, bx1, by1 = x - 3, 3, x + sw + 2, 3 + sh + 5
-            buf[by0:by1 + 1, bx0:bx1 + 1] = (22, 17, 44)
-            edge = AMBER if hot else (91, 75, 154)
-            buf[by0, bx0:bx1 + 1] = edge
-            buf[by1, bx0:bx1 + 1] = edge
-            buf[by0:by1 + 1, bx0] = edge
-            buf[by0:by1 + 1, bx1] = edge
-            color = (AMBER_HI if hot else CREAM) if on else DIM
-            pixelfont.draw_bitmap(buf, x, 6, sprite, {"#": color})
-            if not on:                                  # red cross = muted
-                for k in range(sw):
-                    yy = 6 + int(k * (sh - 1) / max(1, sw - 1))
-                    buf[yy, x + k] = BAD
-                    buf[6 + (sh - 1) - (yy - 6), x + k] = BAD
+            bx0, by0, bx1, by1 = draw_toggle(buf, x, 3, key, on, hot)
             self.hit.append(("icon", key, bx0, by0, bx1, by1))
             if hot:
                 text = "%s %s" % (label, "ON" if on else "OFF")
                 tw = pixelfont.text_size(text)[0]
                 pixelfont.draw_text(buf, min(W - tw - 4, bx0), by1 + 4, text,
                                     AMBER_HI, outline=INK)
+
+    # ------------------------------------------------------ level pop-up
+    def _popup_rows(self):
+        return SUBLEVELS[self.popup["lid"]]
+
+    def _sub_state(self, sub):
+        """locked / perfect / retry (done but not full marks, or failed) / open"""
+        if not self.save.is_unlocked(sub):
+            return "locked"
+        if self.save.is_perfect(sub):
+            return "perfect"
+        if self.save.is_complete(sub) or self.save.is_failed(sub):
+            return "retry"
+        return "open"
+
+    def _draw_popup(self, buf):
+        """The two parts of a level (trace challenge + short response), in a
+        small box over the dimmed menu."""
+        p = self.popup
+        rows = self._popup_rows()
+        buf[:] = (buf * 0.3).astype(np.uint8)           # dim the menu behind
+        name_w = max(pixelfont.text_size(n)[0] for _, n in rows)
+        w = 8 + 10 + name_w + 8 + 9 + 8
+        h = 8 + 9 + 9 + len(rows) * POPUP_ROW + 9 + 9 + 6
+        x0 = (self.sw - w) // 2
+        y0 = max(LIST_Y - 6, (self.sh - h) // 2)
+        x1, y1 = x0 + w, y0 + h
+        box(buf, x0 - 1, y0 - 1, x1 + 1, y1 + 1, INK)
+        box(buf, x0, y0, x1, y1, AMBER)
+        buf[y0 + 1, x0 + 1:x1] = AMBER_DK
+        pixelfont.draw_text(buf, x0 + 8, y0 + 7, level_name(p["lid"]), AMBER_HI, outline=INK)
+        buf[y0 + 19, x0 + 8:x1 - 7] = EDGE
+
+        now = time.time()
+        ix = x1 - 8 - 9                                  # icon column
+        retry_rows = {}
+        for i, (sub, name) in enumerate(rows):
+            y = y0 + 26 + i * POPUP_ROW
+            state = self._sub_state(sub)
+            selected = p["sel"] == i
+            if selected:
+                region = buf[y - 3:y + 17, x0 + 3:ix - 3]
+                region[:] = (region * 0.35 + np.array((38, 30, 78)) * 0.65).astype(np.uint8)
+                buf[y - 3:y + 17, x0 + 3:x0 + 5] = AMBER
+                pixelfont.draw_text(buf, x0 + 7, y + 1, ">", AMBER_HI)
+            locked = state == "locked"
+            name_color = ((150, 142, 190) if selected else (104, 96, 142)) if locked \
+                else (AMBER_HI if selected else CREAM)
+            pixelfont.draw_text(buf, x0 + 18, y, name, name_color,
+                                outline=None if locked else INK)
+            score = "SCORE " + self.save.score_text(sub)
+            if locked:
+                score += "  LOCKED"
+            elif self.save.is_failed(sub):
+                score += "  FAILED"
+            pixelfont.draw_text(buf, x0 + 18, y + 9, score,
+                                (112, 104, 150) if locked else (AMBER if selected else MUTED))
+            self.hit.append(("p_sub", i, x0 + 3, y - 3, ix - 3, y + 16))
+            if locked:
+                pixelfont.draw_bitmap(buf, ix + 2, y, LOCK_ICON, {"#": DIM})
+            elif state == "perfect":
+                pixelfont.draw_bitmap(buf, ix + 1, y, CHECK_ICON, {"#": GOOD})
+                self.hit.append(("p_check", i, ix - 2, y - 2, ix + 10, y + 9))
+            elif state == "retry":
+                hot = self.hover_icon == ("retry", i)
+                pixelfont.draw_bitmap(buf, ix, y, RETRY_ICON,
+                                      {"#": (255, 150, 150) if hot else BAD})
+                self.hit.append(("p_retry", i, ix - 2, y - 2, ix + 10, y + 9))
+                retry_rows[i] = y
+
+        # bottom: a short message line, then BACK
+        my = y0 + 26 + len(rows) * POPUP_ROW
+        if p["msg"] and now < p["msg_until"]:
+            pixelfont.draw_text(buf, x0 + 8, my, p["msg"], AMBER_HI, outline=INK)
+        by = my + 10
+        hot = p["sel"] == len(rows) or self.hover_icon == "p_back"
+        pixelfont.draw_text(buf, x0 + 8, by, "< BACK", AMBER_HI if hot else AMBER, outline=INK)
+        bw = pixelfont.text_size("< BACK")[0]
+        self.hit.append(("p_back", None, x0 + 5, by - 3, x0 + 10 + bw, by + 9))
+        esc = "ESC TO CLOSE"
+        pixelfont.draw_text(buf, x1 - 7 - pixelfont.text_size(esc)[0], by, esc, DIM)
+        self.hit.append(("p_box", None, x0, y0, x1, y1))
+
+        # "retry?" confirmation above the arrow that was clicked once
+        i = p["confirm"]
+        if i in retry_rows and now < p["confirm_until"]:
+            lw = max(pixelfont.text_size(t)[0] for t in RETRY_CONFIRM)
+            cx1 = min(self.sw - 2, ix + 12)
+            cx0 = cx1 - lw - 7
+            cy1 = retry_rows[i] - 4
+            cy0 = cy1 - 9 * len(RETRY_CONFIRM) - 5
+            box(buf, cx0, cy0, cx1, cy1, BAD, fill=(40, 10, 18))
+            for k, line in enumerate(RETRY_CONFIRM):
+                pixelfont.draw_text(buf, cx0 + 4, cy0 + 4 + 9 * k, line, (255, 190, 190))
+
+    def open_popup(self, lid):
+        rows = SUBLEVELS[lid]
+        sel = 0
+        for i, (sub, _) in enumerate(rows):          # first part still to do
+            if self.save.is_unlocked(sub) and not self.save.is_complete(sub):
+                sel = i
+                break
+        self.popup = {"lid": lid, "sel": sel, "confirm": None, "confirm_until": 0.0,
+                      "msg": "", "msg_until": 0.0}
+        self.render()
+
+    def close_popup(self):
+        if self.popup is not None:
+            self.popup = None
+            self.hover_icon = None
+            self.render()
+
+    def on_escape(self):
+        """ESC on the menu closes the level pop-up (called by retro_game.App)."""
+        if self.popup is not None:
+            audio.play("click")
+            self.close_popup()
+
+    def _popup_say(self, text, seconds=3.0):
+        self.popup["msg"], self.popup["msg_until"] = text, time.time() + seconds
+        self.render()
+        self._after(int(seconds * 1000) + 50, self.render)
+
+    def _popup_activate(self, i):
+        rows = self._popup_rows()
+        if i >= len(rows):
+            audio.play("click")
+            self.close_popup()
+            return
+        sub = rows[i][0]
+        if not self.save.is_unlocked(sub):
+            audio.play("wrong")
+            self._popup_say("LOCKED: PASS %s FIRST" % rows[i - 1][1].split(" - ")[0])
+            return
+        audio.play("click")
+        self.app.open_level(sub)
+
+    def _popup_retry(self, i):
+        p = self.popup
+        sub = self._popup_rows()[i][0]
+        if p["confirm"] == i and time.time() < p["confirm_until"]:
+            audio.play("click")
+            new_seed = self.save.retry(sub)
+            self.app.open_level(sub, retry_seed=new_seed)
+            return
+        audio.play("click")
+        p["confirm"], p["confirm_until"] = i, time.time() + 4.0
+        self.render()
+        self._after(4050, self.render)
 
     def render(self):
         buf = self._compose()
@@ -285,18 +468,31 @@ class MenuScreen(tk.Frame):
     def _find(self, event):
         lx, ly = self._logical(event)
         for kind, key, x0, y0, x1, y1 in self.hit:
+            if self.popup is not None and not kind.startswith("p_"):
+                continue                        # the pop-up covers the menu
             if x0 <= lx <= x1 and y0 <= ly <= y1:
                 return kind, key
         return None, None
 
     def _set_hover(self, kind, key):
-        icon = key if kind == "icon" else (kind if kind in ("new", "dev") else None)
+        if kind == "icon":
+            icon = key
+        elif kind == "p_retry":
+            icon = ("retry", key)
+        elif kind in ("new", "dev", "p_back"):
+            icon = kind
+        else:
+            icon = None
         changed = icon != self.hover_icon
         self.hover_icon = icon
         if kind == "level" and key != self.sel:
             self.sel = key
             changed = True
-        self.canvas.config(cursor="hand2" if kind else "arrow")
+        if kind == "p_sub" and key != self.popup["sel"]:
+            self.popup["sel"] = key
+            changed = True
+        clickable = kind and kind not in ("p_box", "p_check")
+        self.canvas.config(cursor="hand2" if clickable else "arrow")
         if changed:
             self.render()
 
@@ -306,6 +502,15 @@ class MenuScreen(tk.Frame):
     def _on_click(self, event):
         self.canvas.focus_set()
         kind, key = self._find(event)
+        if self.popup is not None:
+            if kind == "p_sub":
+                self._popup_activate(key)
+            elif kind == "p_retry":
+                self._popup_retry(key)
+            elif kind == "p_back" or kind is None:        # BACK, or a click outside
+                audio.play("click")
+                self.close_popup()
+            return                                       # p_check / p_box: nothing
         if kind == "level":
             self.sel = key
             self._activate(key)
@@ -329,6 +534,17 @@ class MenuScreen(tk.Frame):
                 self.render()
 
     def _on_key(self, event):
+        if self.popup is not None:
+            n = len(self._popup_rows()) + 1             # the parts + BACK
+            if event.keysym == "Up":
+                self.popup["sel"] = (self.popup["sel"] - 1) % n
+            elif event.keysym == "Down":
+                self.popup["sel"] = (self.popup["sel"] + 1) % n
+            else:
+                self._popup_activate(self.popup["sel"])
+                return
+            self.render()
+            return
         if event.keysym == "Up":
             self.sel = (self.sel - 1) % len(LEVELS)
         elif event.keysym == "Down":
@@ -343,6 +559,10 @@ class MenuScreen(tk.Frame):
         if not self.save.is_unlocked(lid):
             audio.play("wrong")
             self.say("LOCKED: PASS THE PREVIOUS LEVEL FIRST")
+            return
+        if lid in SUBLEVELS:                    # levels 1-3: choose part A or B
+            audio.play("click")
+            self.open_popup(lid)
             return
         audio.play("click")
         self.app.open_level(lid)
