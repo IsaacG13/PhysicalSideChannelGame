@@ -191,6 +191,13 @@ class RetroButton(tk.Label):
                 audio.play(self.sound)
             self.command()
 
+    def set_kind(self, kind):
+        """Recolour the button (e.g. an ON / OFF toggle)."""
+        bg, fg, hover = self.KINDS[kind]
+        self._bg, self._fg, self._hover = C.get(bg, bg), C.get(fg, fg), C.get(hover, hover)
+        if self.enabled:
+            self.config(bg=self._bg, fg=self._fg)
+
     def set_enabled(self, on):
         self.enabled = on
         self.config(bg=self._bg if on else C["panel2"],

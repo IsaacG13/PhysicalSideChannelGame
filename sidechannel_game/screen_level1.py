@@ -53,6 +53,7 @@ from matplotlib.figure import Figure
 import audio
 import game_with_hints as g
 import progress
+import question_pools
 import retro
 from retro import C, Pips, RetroButton, font, panel, px, style_axes, topbar
 
@@ -79,6 +80,7 @@ class Level1Screen(tk.Frame):
         self.bits_done = False
         self.sa_done = False                       # written explanation submitted?
         self.answer_draft = ""                     # kept when going back to the lab
+        self.question = None                       # short-answer question (from the pool)
         self.hints_shown = 0
         self.guesses = []                          # every number submitted, in order
         self.show_key = not self.save.flag("level1_hide_key")
@@ -658,12 +660,10 @@ class Level1Screen(tk.Frame):
         def close():
             self._modal_close = None
             try:
-                self.root.unbind("<Escape>")
                 shade.destroy()
             except tk.TclError:
                 pass
-        self._modal_close = close
-        self.root.bind("<Escape>", lambda e: close())
+        self._modal_close = close            # ESC closes it (see retro_game.App)
         return body, close
 
     def show_explanation(self):
@@ -755,6 +755,7 @@ class Level1Screen(tk.Frame):
 
     def restart(self):
         seed = self.save.reseed() if self._restart_needs_new_seed() else None
+        question_pools.release(self.save, "level1")
         self.app.open_level("level1")              # builds a fresh screen
         if seed:
             self.app.screen.feedback.config(
@@ -766,6 +767,8 @@ class Level1Screen(tk.Frame):
     def show_short_answer(self):
         self._clear()
         F = self.F
+        if self.question is None:                  # random pick, never the last one again
+            _, self.question = question_pools.pick(self.save, "level1")
         self._title("Explain your reasoning")
         self.help_btn.grid_remove()
         self.restart_btn.grid_remove() if self.sa_done else self.restart_btn.grid()
@@ -774,9 +777,7 @@ class Level1Screen(tk.Frame):
 
         q = panel(wrap, "Short answer", F, fill="both", expand=True)
         tk.Label(q, justify="left", wraplength=px(1000), bg=C["panel"], fg=C["text"], font=F["h2"],
-                 text=("In a few full sentences: why does the lock's total execution time "
-                       "reveal how many key bits are 1? Is there anything about the key "
-                       "that timing cannot tell you, and why?")).pack(anchor="w")
+                 text=self.question["question"]).pack(anchor="w")
         tk.Label(q, text="Answer in your own words. You can submit once.", bg=C["panel"],
                  fg=C["muted"], font=F["small"]).pack(anchor="w", pady=(4, 10))
         self.answer = tk.Text(q, height=8, wrap="word", bg=C["inset"], fg=C["text"],
@@ -818,8 +819,10 @@ class Level1Screen(tk.Frame):
         self.sa_back.pack_forget()
         self.restart_btn.grid_remove()
         self.answer.config(state="disabled", fg=C["muted"])
-        results = g.score_short_answer(text)
-        self.sa_points = sum(g.RUBRIC_POINTS[rid] for rid, met, _, _ in results if met)
+        results = question_pools.score(self.question, text)
+        pts = self.question["points"]
+        self.sa_points = sum(pts[rid] for rid, met, _, _ in results if met)
+        question_pools.release(self.save, "level1")   # next time: a different question
         self.score_lbl.config(text=self._score_text())
         score = self.bit_points + self.sa_points
         self.passed = progress.passed(score, MAX_SCORE)
@@ -840,7 +843,7 @@ class Level1Screen(tk.Frame):
         for rid, met, desc, hint in results:
             row = tk.Frame(self.sa_result, bg=C["panel"])
             row.pack(fill="x", pady=2)
-            tk.Label(row, text="[+%d]" % (g.RUBRIC_POINTS[rid] if met else 0),
+            tk.Label(row, text="[+%d]" % (pts[rid] if met else 0),
                      bg=C["panel"], fg=C["good"] if met else C["bad"],
                      font=F["bodyb"]).pack(side="left", padx=(0, 8))
             tk.Label(row, text=desc if met else "Missing - hint: %s" % hint, bg=C["panel"],

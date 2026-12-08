@@ -11,7 +11,7 @@ power it draws.
 | Level 1: Timing | Count the 1 bits of a square-and-multiply key from execution times | Playable |
 | Level 2: SPA | Read all 16 key bits from one power trace | Prototype (playable, in development) |
 | Level 3: SPA Advanced | Average noisy traces; compare with a protected lock | Prototype (playable, in development) |
-| Review | Wrap-up | Coming soon |
+| Review | Recap of Levels 1-3 and six true/false questions (two per level) | Playable |
 
 ## Quick start
 
@@ -63,11 +63,25 @@ automatically.
   - Introduction: 5 points per true/false question (10 in total).
   - Levels 1-3: 3 / 2 / 1 points for the answer (attempt 1 / 2 / 3) plus 7 points
     for the written explanation (10 in total).
+  - Review: 5 points per true/false question (30 in total, so 5 of 6 must be right).
+- **Question pools:** questions are drawn at random, and never the same one twice in
+  a row:
+  - Levels 1-3: one short-answer question from a pool of 5 per level. The question
+    stays the same if you leave and come back, until you submit.
+  - Introduction: each of the 2 true/false pages draws from a pool of 4 (8 in total).
+  - Review: each of the 6 true/false pages draws from a pool of 4 (24 in total).
+    Questions 1-2 are about Level 1, 3-4 about Level 2 and 5-6 about Level 3.
+- **Finishing:** when every level is passed, the padlock on the main menu opens and
+  its blinking LED turns from red to green.
 - **Failing:** below 70% the level must be played again. Failing a level that uses
   the seed's data (Level 1 onwards) also gives you a **new seed**, so the key can't
   be brute-forced by replaying.
 - **Sound:** the SOUND and MUSIC icons in the top-right of the main menu switch the
-  effects and the background music on and off.
+  effects and the background music on and off. Inside a level, press **Esc** to open
+  the audio menu with the same two switches. Press Esc again (or RESUME) to close it.
+- **Developer mode (temporary):** the DEV MODE button on the main menu unlocks every
+  level for testing. It does not count as passing them, so the lock stays shut. It
+  will be removed later.
 - **Saving:** progress, scores and the seed are saved automatically.
 
 ### Command-line options
@@ -97,7 +111,10 @@ All code lives in `sidechannel_game/`:
 |---|---|
 | `retro_game.py` | **Start here.** Window and moving between screens |
 | `screen_menu.py`, `screen_seed.py` | Main menu and NEW GAME (seed) screen |
-| `screen_intro.py`, `intro_content.py` | Introduction screens; the text lives in `intro_content.py` |
+| `screen_intro.py`, `intro_content.py` | Introduction screens; the text and true/false pools live in `intro_content.py` |
+| `screen_review.py`, `review_content.py` | Review level (reuses the introduction screen); text and true/false pools in `review_content.py` |
+| `question_pools.py` | Short-answer question pools of Levels 1-3, with their rubrics |
+| `audio_menu.py` | The Esc audio menu shown inside levels |
 | `screen_level1.py` | Level 1 (timing attack) screens |
 | `game_with_hints.py` | Level 1 simulation, hints and short-answer scoring |
 | `screen_power.py`, `power_rules.py` | Levels 2 and 3 (prototypes): screens, and their text, hints and rubric |
@@ -118,7 +135,9 @@ python selftest.py
 ```
 
 It simulates many students with the same simulator the game uses and prints how
-often the correct answer comes out for different amounts of data.
+often the correct answer comes out for different amounts of data. It also checks the
+question pools: every short-answer question needs a full-marks sample answer in
+`question_pools.SAMPLES`, and every true/false page needs 4 questions.
 
 ## Credits
 

@@ -20,6 +20,9 @@ Files
     game_with_hints.py  Level 1 simulation, hints and scoring (reused as-is)
     retro.py          colours, fonts, widgets      pixelfont.py, scene_art.py  pixel art
     audio.py          sound effects + music (assets/sounds/)
+    audio_menu.py     the ESC pause / audio menu shown inside levels
+    question_pools.py the short-answer questions of Levels 1-3 (random pick)
+    screen_review.py, review_content.py   the Review level
     progress.py       save file
 """
 
@@ -38,6 +41,8 @@ class App:
         self.save = save
         self.fonts = retro.make_fonts(root)
         self.screen = None
+        self.level_id = None               # id of the level on screen (None = menu etc.)
+        self.audio_menu = None             # the ESC overlay while it is open
 
         root.title("Side-Channel Attack!")
         root.configure(bg=C["bg"])
@@ -50,6 +55,7 @@ class App:
 
         self.container = tk.Frame(root, bg=C["bg"])
         self.container.pack(fill="both", expand=True)
+        root.bind("<Escape>", self._on_escape)
 
         seed = clean_seed(seed) if seed else ""
         if seed and seed != self.save.seed:
@@ -63,11 +69,47 @@ class App:
 
     # -------------------------------------------------------------- switching
     def _swap(self, make_screen):
+        self.close_audio_menu()
+        self.level_id = None
         if self.screen is not None:
             self.screen.destroy()
         self.screen = make_screen(self.container)
         self.screen.pack(fill="both", expand=True)
 
+    # ------------------------------------------------------------ ESC menu
+    def _on_escape(self, event=None):
+        """ESC: close the audio menu, else close a level's pop-up, else (only
+        inside a level) open the audio menu."""
+        if self.audio_menu is not None:
+            self.close_audio_menu()
+            return
+        if self.level_id is None:
+            return
+        close_popup = getattr(self.screen, "_modal_close", None)
+        if close_popup is not None:
+            close_popup()
+            return
+        self.open_audio_menu()
+
+    def open_audio_menu(self):
+        from audio_menu import AudioMenu
+        if self.audio_menu is None:
+            self.audio_menu = AudioMenu(self.container, self, on_close=self._menu_closed)
+            self.audio_menu.show()
+
+    def close_audio_menu(self):
+        if self.audio_menu is not None:
+            self.audio_menu.close()
+
+    def _menu_closed(self):
+        self.audio_menu = None
+
+    @property
+    def paused(self):
+        """True while the audio menu covers the level (screens ignore keys)."""
+        return self.audio_menu is not None
+
+    # -------------------------------------------------------------- screens
     def show_menu(self, message=None, seconds=3.5):
         from screen_menu import MenuScreen
         self._swap(lambda parent: MenuScreen(parent, self))
@@ -109,9 +151,14 @@ class App:
         elif level_id == "level3":              # prototype
             from screen_power import Level3Screen
             self._swap(lambda parent: Level3Screen(parent, self))
+        elif level_id == "review":
+            from screen_review import ReviewScreen
+            self._swap(lambda parent: ReviewScreen(parent, self))
         else:                                   # levels not built yet
             if hasattr(self.screen, "say"):
                 self.screen.say("COMING SOON")
+            return
+        self.level_id = level_id
 
 
 def main():

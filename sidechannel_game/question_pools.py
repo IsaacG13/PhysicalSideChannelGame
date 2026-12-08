@@ -1,0 +1,380 @@
+"""
+question_pools.py -- the short-answer questions of Levels 1, 2 and 3.
+
+Each level has a POOL of 5 questions. When a player reaches the short-answer
+step, one is picked at random, and never the same one as that player got the
+last time they played the level (see progress.SaveData.pick_question). The
+pick is held until the answer is submitted (or the level is restarted), so
+leaving the level and coming back does not re-roll it.
+
+Every question is worth 7 points, split over three rubric items (3 + 2 + 2),
+so the level total stays 10 (3 for the key / bit count + 7 for the answer).
+
+A question is a dictionary:
+    "question": the text shown to the player
+    "rubric":   [(id, needs, shown-when-met, hint-when-missed), ...]
+                An item is met when ONE real sentence of the answer matches
+                every pattern named in `needs` (the keys of PATTERNS below).
+    "points":   {rubric id: points}
+
+TINKER: edit, add or swap questions freely; keep 7 points per question (or
+change MAX_SCORE in the level screens). Run  python selftest.py  afterwards:
+it checks that each question has a full-marks sample answer in SAMPLES.
+"""
+
+import re
+
+import game_with_hints as g
+import power_rules
+
+# --------------------------------------------------------------- patterns
+# Level 1 and Levels 2/3 patterns, plus a few more used by the questions here.
+_T = {
+    **g._T,
+    **power_rules._T,
+    "jitter": r"\bjitter\w*\b|\bnois\w*\b|\brandom\w*\b|\bvar(y|ies|ied|iation)\b"
+              r"|\bfluctuat\w*\b|\bspread\b|\bscatter\w*\b|\bwobbl\w*\b",
+    "square": r"\bsquar\w*\b|\bs\b",
+    "subtract": r"\bsubtract\w*\b|\bminus\b|\btake away\b|\btaking away\b|\bremov\w*\b"
+                r"|\bdeduct\w*\b|\bleft over\b|\bleftover\b|\bwhat is left\b",
+    "divide": r"\bdivid\w*\b|\bdivision\b|\bper multipl\w*\b|\bsplit\w*\b|\bratio\b"
+              r"|\bhow many multipl\w*\b",
+    "order": r"\bleft\b|\bright\b|\bfirst\b|\btop\b|\bstart\w*\b|\bin order\b|\border\b"
+             r"|\bmost significant\b|\bbit 15\b|\bone (at a time|by one)\b|\bsequence\b",
+    "depend": r"\bdepend\w*\b|\bbased on\b|\bdetermin\w*\b|\bcontrol\w*\b|\bdecid\w*\b"
+              r"|\bchanges? with\b|\bonly when\b|\bonly if\b|\bif\b|\bwhen\b",
+    "signal": r"\bsignal\b|\bpatterns?\b|\bblocks?\b|\bshape\b|\bsegments?\b"
+              r"|\boperations?\b",
+    "repeat": r"\brepeat\w*\b|\bsame (every|each)\b|\bidentical\b|\bevery (run|time|trace)\b"
+              r"|\beach (run|time|trace)\b|\bconsistent\w*\b|\bdoes ?n[o']t change\b"
+              r"|\bnever changes?\b",
+    "sqrt": r"\bsqrt\b|\bsquare root\b|\broot\b|\bhalve\w*\b|\bhalf\b|\bhalved\b"
+            r"|\b2 times smaller\b|\btwice as (small|clean|clear)\b",
+}
+PATTERNS = {k: re.compile(v, re.IGNORECASE) for k, v in _T.items()}
+
+P = {"R1": 3, "R2": 2, "R3": 2}           # the usual 3 + 2 + 2 split
+
+# =============================================================================
+# LEVEL 1  -  timing
+# =============================================================================
+LEVEL1 = [
+    {   # 1: the original question
+        "question": ("In a few full sentences: why does the lock's total execution time "
+                     "reveal how many key bits are 1? Is there anything about the key "
+                     "that timing cannot tell you, and why?"),
+        "rubric": g.RUBRIC,
+        "points": dict(g.RUBRIC_POINTS),
+    },
+    {   # 2: why average
+        "question": ("In a few full sentences: why did you need to average many timing "
+                     "runs instead of trusting a single run? What does the average time "
+                     "tell you about the key?"),
+        "rubric": [
+            ("R1", ("jitter", "time"),
+             "Every run's time is moved by random jitter, so one run is unreliable.",
+             "What makes two runs with the same key take different times?"),
+            ("R2", ("avg", "cancel"),
+             "Averaging many runs cancels the jitter out.",
+             "What happens to random jitter when you average many runs?"),
+            ("R3", ("count", "one"),
+             "The mean time reveals how many key bits are 1.",
+             "What exactly can you work out from the average time?"),
+        ],
+        "points": P,
+    },
+    {   # 3: the arithmetic
+        "question": ("In a few full sentences: explain how you turned the mean execution "
+                     "time into the number of 1 bits in the key. Why does each 1 bit add "
+                     "time?"),
+        "rubric": [
+            ("R1", ("mult", "one"),
+             "Each 1 bit adds one multiply, which costs extra time.",
+             "What extra operation happens, and for which key bits?"),
+            ("R2", ("subtract", "square"),
+             "First subtract the time of the 16 squares, which every key needs.",
+             "Which part of the total time is the same for every key? Remove it."),
+            ("R3", ("divide", "mult"),
+             "Then divide what is left by the time of one multiply.",
+             "How do you turn the leftover time into a number of multiplies?"),
+        ],
+        "points": P,
+    },
+    {   # 4: two keys, same count
+        "question": ("Two different keys both have six 1 bits, but in different "
+                     "positions. In a few full sentences: could the timing attack tell "
+                     "these keys apart? Explain why or why not."),
+        "rubric": [
+            ("R1", ("time", "same"),
+             "No: both keys take the same time on average.",
+             "Compare the average run time of the two keys."),
+            ("R2", ("count", "one"),
+             "Timing only depends on how many bits are 1.",
+             "What is the only property of the key that changes the total time?"),
+            ("R3", ("where", "neg"),
+             "It cannot reveal where the 1 bits are.",
+             "Is there anything about the 1 bits that the total time can NOT tell you?"),
+        ],
+        "points": P,
+    },
+    {   # 5: the defence
+        "question": ("In a few full sentences: what causes the timing leak in this lock, "
+                     "and how could the designer change the code so that timing reveals "
+                     "nothing about the key?"),
+        "rubric": [
+            ("R1", ("mult", "one"),
+             "The leak: a multiply happens only for 1 bits, so time depends on the key.",
+             "Which operation happens for some key bits but not others?"),
+            ("R2", ("mult", "always"),
+             "Fix: do a multiply on every bit (and throw it away for 0 bits).",
+             "What could the lock do on a 0 bit so it looks like a 1 bit?"),
+            ("R3", ("time", "same"),
+             "Then every key takes the same time (constant time).",
+             "After the fix, how does the run time of one key compare with another?"),
+        ],
+        "points": P,
+    },
+]
+
+# =============================================================================
+# LEVEL 2  -  simple power analysis
+# =============================================================================
+_L2 = power_rules.LEVELS["level2"]
+LEVEL2 = [
+    {   # 1: the original question
+        "question": _L2["question"],
+        "rubric": _L2["rubric"],
+        "points": dict(_L2["points"]),
+    },
+    {   # 2: power vs timing
+        "question": ("In Level 1, timing only told you HOW MANY key bits were 1. In a few "
+                     "full sentences: why can one power trace reveal the whole key?"),
+        "rubric": [
+            ("R1", ("signal", "order"),
+             "The trace shows every operation separately, in order.",
+             "What does a power trace show that a single total time does not?"),
+            ("R2", ("mult", "one"),
+             "A 1 bit adds a multiply block, so each bit can be read on its own.",
+             "What extra operation shows up in the trace, and for which key bits?"),
+            ("R3", ("time", "count"),
+             "Total time only adds everything up, which gives just the count of 1 bits.",
+             "Why did the total time only give you a count?"),
+        ],
+        "points": P,
+    },
+    {   # 3: block heights
+        "question": ("Some blocks in the trace are taller than others. In a few full "
+                     "sentences: what makes a block tall, and why can you still read the "
+                     "key from the trace?"),
+        "rubric": [
+            ("R1", ("height", "hw"),
+             "A block's height follows the Hamming weight of the data being processed.",
+             "What decides how much current one operation draws?"),
+            ("R2", ("height", "bit", "neg"),
+             "So the height does not tell you the key bit.",
+             "Does a tall block mean a 1 bit? Say what the height does NOT tell you."),
+            ("R3", ("mult", "long"),
+             "The key is read from the length: a multiply makes a segment longer.",
+             "What part of the trace DOES change with the key bit?"),
+        ],
+        "points": P,
+    },
+    {   # 4: step by step reading
+        "question": ("In a few full sentences: describe how you read the key bits from "
+                     "the trace, step by step. What does a short segment mean, and what "
+                     "does a long one mean?"),
+        "rubric": [
+            ("R1", ("long", "one"),
+             "A long segment (square then multiply) is a 1 bit.",
+             "Which kind of segment is a 1 bit?"),
+            ("R2", ("zero", "long"),
+             "A short segment (a square on its own) is a 0 bit.",
+             "Which kind of segment is a 0 bit?"),
+            ("R3", ("order", "bit"),
+             "Read the segments left to right, starting with the top bit (bit 15).",
+             "In which order do the segments appear in the trace?"),
+        ],
+        "points": P,
+    },
+    {   # 5: why SPA works at all
+        "question": ("In a few full sentences: what is it about the lock's code that "
+                     "makes simple power analysis possible? Why does the power trace "
+                     "depend on the key?"),
+        "rubric": [
+            ("R1", ("mult", "one"),
+             "The lock multiplies only when a key bit is 1.",
+             "Which operation happens for some key bits but not others?"),
+            ("R2", ("depend", "bit"),
+             "So the sequence of operations depends on the key.",
+             "What decides which operations the chip runs?"),
+            ("R3", ("height", "signal"),
+             "Every operation draws power, so it shows up as its own block in the trace.",
+             "How does an operation show up in a power measurement?"),
+        ],
+        "points": P,
+    },
+]
+
+# =============================================================================
+# LEVEL 3  -  noise and protection
+# =============================================================================
+_L3 = power_rules.LEVELS["level3"]
+LEVEL3 = [
+    {   # 1: the original question
+        "question": _L3["question"],
+        "rubric": _L3["rubric"],
+        "points": dict(_L3["points"]),
+    },
+    {   # 2: why averaging works
+        "question": ("In a few full sentences: why can't you read the key from one noisy "
+                     "trace, and why does averaging many traces make the key readable?"),
+        "rubric": [
+            ("R1", ("avg", "noise", "cancel"),
+             "Averaging cancels the random noise.",
+             "What happens to random noise when you average many traces?"),
+            ("R2", ("noise", "signal"),
+             "In a single trace the noise is as large as the signal and hides the blocks.",
+             "Compare the size of the noise with the size of the blocks in one trace."),
+            ("R3", ("signal", "repeat"),
+             "The lock's signal is identical on every run, so it survives averaging.",
+             "What stays the same from one trace to the next?"),
+        ],
+        "points": P,
+    },
+    {   # 3: square-root law
+        "question": ("In a few full sentences: what happens to the noise when you average "
+                     "four times as many traces? Why does a handful of traces still not "
+                     "show the key?"),
+        "rubric": [
+            ("R1", ("noise", "sqrt"),
+             "The noise shrinks like the square root of N: 4x the traces halves it.",
+             "How fast does the noise shrink as you add traces?"),
+            ("R2", ("avg", "noise", "cancel"),
+             "Averaging cancels out random noise but keeps the repeating signal.",
+             "What does averaging do to random noise?"),
+            ("R3", ("noise", "signal"),
+             "With only a few traces the noise is still bigger than the signal.",
+             "With few traces, how does the leftover noise compare with the blocks?"),
+        ],
+        "points": P,
+    },
+    {   # 4: what always-multiply does
+        "question": ("In a few full sentences: explain what square-and-multiply-always "
+                     "does. Why does it defeat the timing attack from Level 1 as well as "
+                     "power analysis?"),
+        "rubric": [
+            ("R1", ("mult", "always"),
+             "It multiplies on every bit, and throws the result away for 0 bits.",
+             "What does the protected lock do differently on a 0 bit?"),
+            ("R2", ("time", "same"),
+             "So every key takes the same time, which defeats the timing attack.",
+             "How long does the protected lock take for different keys?"),
+            ("R3", ("same", "bit"),
+             "And every bit looks the same in the power trace.",
+             "What do 0 bits and 1 bits look like in the protected lock's trace?"),
+        ],
+        "points": P,
+    },
+    {   # 5: why the waste is worth it
+        "question": ("The protected lock wastes work by multiplying even on 0 bits. In a "
+                     "few full sentences: why is that worth it, and why can't averaging "
+                     "more traces break it?"),
+        "rubric": [
+            ("R1", ("mult", "always"),
+             "It multiplies on every bit, so the operations no longer follow the key.",
+             "What does the protected lock do on every single bit?"),
+            ("R2", ("same", "bit"),
+             "Every bit then shows the same pattern.",
+             "What do 0 bits and 1 bits look like after the change?"),
+            ("R3", ("avg", "neg"),
+             "Averaging can't help: it only removes noise, and there is no key-dependent "
+             "difference left to reveal.",
+             "What would averaging need to find, and is it there?"),
+        ],
+        "points": P,
+    },
+]
+
+POOLS = {"level1": LEVEL1, "level2": LEVEL2, "level3": LEVEL3}
+
+
+def pick(save, level_id):
+    """The question this player answers now: random, never the same as their
+    previous one, and held until release(). Returns (index, question)."""
+    pool = POOLS[level_id]
+    index = save.pick_question("sa_" + level_id, len(pool), hold=True)
+    return index, pool[index]
+
+
+def release(save, level_id):
+    """Forget the held question (after submitting, or on restart)."""
+    save.release_question("sa_" + level_id)
+
+
+def score(question, text):
+    """[(rubric_id, met, description, hint), ...] for an answer to `question`.
+    Only the patterns this question uses take part in the keyword-stuffing
+    check, so adding patterns for other questions never changes this one."""
+    keys = {n for _, needs, _, _ in question["rubric"] for n in needs}
+    rx = {k: PATTERNS[k] for k in keys}
+    return g.score_with_rubric(text, question["rubric"], rx)
+
+
+def max_points(question):
+    return sum(question["points"].values())
+
+
+# Full-marks sample answers, one per question (checked by selftest.py).
+SAMPLES = {
+    "level1": [
+        "A multiply only happens when a key bit is 1, so more ones mean more work. "
+        "The total execution time therefore tells you how many bits are 1. "
+        "But it does not tell you where those bits are in the key.",
+        "Each run's time is shifted by random jitter, so one measurement is unreliable. "
+        "When you average a lot of runs together, the jitter cancels out and the mean settles down. "
+        "The mean time then reveals the number of key bits that are 1.",
+        "Each 1 bit makes the chip do one extra multiply, which takes time. "
+        "First I subtract the time of the sixteen squares that every key needs. "
+        "Then I divide what is left over by the time of one multiply to get the count.",
+        "No, both keys would take the same time on average when you measure them. "
+        "The time only depends on the number of bits that are 1 in the key. "
+        "Timing cannot show where in the key the ones are placed.",
+        "The leak is that a multiply only happens when the key bit is 1. "
+        "The designer could perform a dummy multiply on every bit of the key. "
+        "Then the total time would be the same for every possible key.",
+    ],
+    "level2": [
+        "A 1 bit adds a multiply block right after the square in the trace. "
+        "So the segment for a 1 bit is longer than the segment for a 0 bit. "
+        "The height of each block follows the Hamming weight of the data being processed.",
+        "The power trace shows every operation as its own block in order from left to right. "
+        "Each 1 bit adds a multiply after the square so every bit can be read separately. "
+        "The total time just adds everything up and gives only the count of ones.",
+        "The height of a block follows the Hamming weight of the data word being processed. "
+        "So the height of a block does not tell you anything about the key bit. "
+        "Instead a multiply makes the segment of a 1 bit longer than a 0 bit.",
+        "I looked for a long segment where a square is followed by a multiply, which is a 1. "
+        "A short segment with only a square on its own is a 0 bit. "
+        "I read the segments in order from left to right starting at the top bit of the key.",
+        "The lock only does a multiply when the key bit is 1 and skips it for a 0. "
+        "That means the list of operations the chip runs depends on the key bits. "
+        "Every operation draws power so each one shows up as a block in the trace.",
+    ],
+    "level3": [
+        "Averaging many traces cancels the random noise while the real pattern stays. "
+        "The protected lock always does a multiply on every bit, even for zeros. "
+        "So every bit looks the same and averaging cannot reveal the key.",
+        "When you average a large number of traces, the random noise cancels out and the blocks appear. "
+        "In a single trace the noise is as big as the signal and hides the blocks. "
+        "The pattern of blocks is identical every run so it stays after averaging.",
+        "The noise shrinks with the square root of the number of traces, so it is halved. "
+        "Averaging reduces the random noise but keeps the repeating signal. "
+        "With a handful of traces the noise is still larger than the blocks of the signal.",
+        "It does a multiply on every bit and simply throws away the result for zeros. "
+        "That way every key takes the same time so the timing attack learns nothing. "
+        "In the power trace every bit looks the same as well.",
+        "The lock always does a multiply on every bit so the work does not follow the key. "
+        "That makes every bit look the same in the trace. "
+        "Averaging does not help because there is no difference left to uncover.",
+    ],
+}

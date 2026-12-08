@@ -5,6 +5,10 @@ figures, answer the true/false checks, and unlock Level 1.
 The words live in intro_content.py (edit that file, not this one).
 This file draws the pages and the built-in figures.
 
+True/false pages hold a POOL of questions (see intro_content.py): each visit
+one is picked at random per page, never the one the player got last time.
+The Review level (screen_review.py) reuses this screen with its own content.
+
 Scoring: each true/false question is worth TF_POINTS (5) points. Pressing
 FINISH on the last page scores the level; below progress.PASS_FRACTION (70%)
 the level is failed and must be played again before Level 1 unlocks.
@@ -234,18 +238,32 @@ FIGURES = {
 # The screen
 # =============================================================================
 class IntroScreen(tk.Frame):
+    LEVEL_ID = "intro"
+    KICKER, SUBTITLE = "INTRODUCTION", "Briefing"
+    PASS_MESSAGE = "LEVEL 1 UNLOCKED!"
+
+    def content(self):
+        return intro_content.PAGES
+
     def __init__(self, master, app):
         super().__init__(master, bg=C["bg"])
         self.app, self.save, self.F = app, app.save, app.fonts
         # reading pages use a larger body font than the rest of the game
         self.read_fonts = {**self.F, "body": font(14), "bodyb": font(14, True)}
-        self.pages = intro_content.PAGES
-        self.practice = self.save.is_complete("intro")   # replay: record is not changed
+        self.pages = self.content()
+        self.practice = self.save.is_complete(self.LEVEL_ID)   # replay: record not changed
         self.index = 0
         self.tf_results = {}                             # page index -> answered correctly?
         self._images = []                                # keep PhotoImages alive
+        # one question per true/false page, drawn from that page's pool
+        self.tf = {}
+        for i, page in enumerate(self.pages):
+            if "tf" in page:
+                pool = page["tf"] if isinstance(page["tf"], list) else [page["tf"]]
+                key = "tf_%s_%d" % (self.LEVEL_ID, i)
+                self.tf[i] = pool[self.save.pick_question(key, len(pool))]
 
-        _, right = topbar(self, self.F, "INTRODUCTION", "Briefing", self.app.show_menu)
+        _, right = topbar(self, self.F, self.KICKER, self.SUBTITLE, self.app.show_menu)
         if self.practice:
             tk.Label(right, text="REPLAY: RECORD NOT CHANGED", bg=C["bg"], fg=C["muted"],
                      font=self.F["label"]).pack(anchor="e")
@@ -266,8 +284,8 @@ class IntroScreen(tk.Frame):
         self.next_btn = RetroButton(nav, "NEXT >", self.next, font=self.F["btn"])
         self.next_btn.pack(side="right")
 
-        self.bind_all("<Left>", lambda e: self.back())
-        self.bind_all("<Right>", lambda e: self.next())
+        self.bind_all("<Left>", lambda e: self.app.paused or self.back())
+        self.bind_all("<Right>", lambda e: self.app.paused or self.next())
         self.render()
 
     # ---------------------------------------------------------------- drawing
@@ -320,7 +338,7 @@ class IntroScreen(tk.Frame):
                                fill=C["bad"], font=self.F["bodyb"], justify="center")
 
     def _render_tf(self, page):
-        tf = page["tf"]
+        tf = self.tf[self.index]
         box = panel(self.body, page["title"], self.F, expand=True, ipadx=px(40), ipady=px(20))
         tk.Label(box, text="TRUE OR FALSE?", bg=C["panel"], fg=C["cyan"],
                  font=self.F["label"]).pack(pady=(6, 10))
@@ -344,14 +362,14 @@ class IntroScreen(tk.Frame):
     def _answer(self, value):
         if self.index in self.tf_results:
             return
-        tf = self.pages[self.index]["tf"]
+        tf = self.tf[self.index]
         self.tf_results[self.index] = (value == tf["answer"])
         audio.play("correct" if self.tf_results[self.index] else "wrong")
         self._show_feedback(self.tf_results[self.index])
         self._refresh_next()
 
     def _show_feedback(self, correct):
-        tf = self.pages[self.index]["tf"]
+        tf = self.tf[self.index]
         self.true_btn.set_enabled(False)
         self.false_btn.set_enabled(False)
         self.feedback.config(
@@ -385,14 +403,17 @@ class IntroScreen(tk.Frame):
         total = sum(1 for p in self.pages if "tf" in p)
         score, max_score = correct * TF_POINTS, total * TF_POINTS
         if progress.passed(score, max_score):
-            self.save.mark_complete("intro", tf_correct=correct, tf_total=total,
+            self.save.mark_complete(self.LEVEL_ID, tf_correct=correct, tf_total=total,
                                     score=score, max_score=max_score)
             audio.play("correct")
-            self.app.show_menu(message="LEVEL 1 UNLOCKED!")
+            self.app.show_menu(message=self.pass_message(), seconds=5)
         else:
             audio.play("wrong")
-            self.save.fail_level("intro", score, max_score)
-            self.app.show_menu(message=self.app.fail_message("intro"), seconds=6)
+            self.save.fail_level(self.LEVEL_ID, score, max_score)
+            self.app.show_menu(message=self.app.fail_message(self.LEVEL_ID), seconds=6)
+
+    def pass_message(self):
+        return self.PASS_MESSAGE
 
     def destroy(self):
         for seq in ("<Left>", "<Right>"):

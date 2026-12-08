@@ -31,6 +31,7 @@ import audio
 import config as cfg
 import game_with_hints as g
 import power_rules
+import question_pools
 import progress
 import retro
 import sim
@@ -64,6 +65,7 @@ class PowerLevelScreen(tk.Frame):
         self.bits_done = False
         self.sa_done = False
         self.answer_draft = ""
+        self.question = None                       # short-answer question (from the pool)
         self.guesses = []                       # bit strings submitted, in order
         self.bits = [0] * cfg.KEY_BITS          # the player's current key guess
         self.hints_shown = 0
@@ -510,12 +512,10 @@ class PowerLevelScreen(tk.Frame):
         def close():
             self._modal_close = None
             try:
-                self.root.unbind("<Escape>")
                 shade.destroy()
             except tk.TclError:
                 pass
-        self._modal_close = close
-        self.root.bind("<Escape>", lambda e: close())
+        self._modal_close = close            # ESC closes it (see retro_game.App)
         return body, close
 
     def _para(self, body, text, color=None, fnt=None, pady=(0, 8)):
@@ -593,6 +593,7 @@ class PowerLevelScreen(tk.Frame):
 
     def restart(self):
         seed = self.save.reseed() if self._restart_needs_new_seed() else None
+        question_pools.release(self.save, self.LEVEL_ID)
         self.app.open_level(self.LEVEL_ID)
         if seed:
             self.app.screen.feedback.config(
@@ -611,6 +612,8 @@ class PowerLevelScreen(tk.Frame):
     def show_short_answer(self):
         self._clear()
         F = self.F
+        if self.question is None:                  # random pick, never the last one again
+            _, self.question = question_pools.pick(self.save, self.LEVEL_ID)
         self._title("Explain your reasoning")
         self.help_btn.grid_remove()
         self.restart_btn.grid_remove() if self.sa_done else self.restart_btn.grid()
@@ -618,7 +621,7 @@ class PowerLevelScreen(tk.Frame):
         wrap.pack(fill="both", expand=True, padx=24, pady=(0, 20))
         q = panel(wrap, "Short answer", F, fill="both", expand=True)
         tk.Label(q, justify="left", wraplength=px(1000), bg=C["panel"], fg=C["text"],
-                 font=F["h2"], text=self.rules["question"]).pack(anchor="w")
+                 font=F["h2"], text=self.question["question"]).pack(anchor="w")
         tk.Label(q, text="Answer in your own words. You can submit once.", bg=C["panel"],
                  fg=C["muted"], font=F["small"]).pack(anchor="w", pady=(4, 10))
         self.answer = tk.Text(q, height=8, wrap="word", bg=C["inset"], fg=C["text"],
@@ -659,8 +662,9 @@ class PowerLevelScreen(tk.Frame):
         self.sa_back.pack_forget()
         self.restart_btn.grid_remove()
         self.answer.config(state="disabled", fg=C["muted"])
-        results = power_rules.score_answer(self.LEVEL_ID, text)
-        pts = self.rules["points"]
+        results = question_pools.score(self.question, text)
+        pts = self.question["points"]
+        question_pools.release(self.save, self.LEVEL_ID)   # next time: a different one
         self.sa_points = sum(pts[rid] for rid, met, _, _ in results if met)
         self.score_lbl.config(text=self._score_text())
         score = self.bit_points + self.sa_points
