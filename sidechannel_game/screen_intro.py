@@ -251,17 +251,19 @@ class IntroScreen(tk.Frame):
         # reading pages use a larger body font than the rest of the game
         self.read_fonts = {**self.F, "body": font(14), "bodyb": font(14, True)}
         self.pages = self.content()
-        self.practice = self.save.is_complete(self.LEVEL_ID)   # replay: record not changed
+        self.practice = self.save.is_complete(self.LEVEL_ID, real=True)   # replay: no record
         self.index = 0
         self.tf_results = {}                             # page index -> answered correctly?
         self._images = []                                # keep PhotoImages alive
         # one question per true/false page, drawn from that page's pool
-        self.tf = {}
+        self.tf, self.tf_pool, self.tf_idx = {}, {}, {}
         for i, page in enumerate(self.pages):
             if "tf" in page:
                 pool = page["tf"] if isinstance(page["tf"], list) else [page["tf"]]
                 key = "tf_%s_%d" % (self.LEVEL_ID, i)
-                self.tf[i] = pool[self.save.pick_question(key, len(pool))]
+                self.tf_pool[i] = pool
+                self.tf_idx[i] = self.save.pick_question(key, len(pool))
+                self.tf[i] = pool[self.tf_idx[i]]
 
         _, right = topbar(self, self.F, self.KICKER, self.SUBTITLE, self.app.show_menu)
         if self.practice:
@@ -357,6 +359,19 @@ class IntroScreen(tk.Frame):
         self.feedback.pack(pady=(24, 6))
         if self.index in self.tf_results:                # already answered (came back)
             self._show_feedback(self.tf_results[self.index])
+        if self.save.dev_mode:                           # developer mode: browse the pool
+            pool = self.tf_pool[self.index]
+            RetroButton(box, "DEV: NEXT QUESTION  (%d / %d)"
+                        % (self.tf_idx[self.index] + 1, len(pool)), self._dev_next_tf,
+                        kind="bad", font=self.F["small"]).pack(pady=(10, 0))
+
+    def _dev_next_tf(self):
+        """DEVELOPER MODE: show the next question of this page's pool (unanswered)."""
+        i = self.index
+        self.tf_idx[i] = (self.tf_idx[i] + 1) % len(self.tf_pool[i])
+        self.tf[i] = self.tf_pool[i][self.tf_idx[i]]
+        self.tf_results.pop(i, None)
+        self.render()
 
     # ---------------------------------------------------------------- actions
     def _answer(self, value):

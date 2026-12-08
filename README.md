@@ -58,11 +58,24 @@ automatically.
 
 - **Seed:** the first launch asks for a seed (type one or press RANDOMIZE). The seed
   decides the lock's secret key, so the same seed always gives the same game.
-- **Unlocking:** each level unlocks when the level above it is **passed**.
-- **Scoring:** a level is passed with **70% or more** of its points.
-  - Introduction: 5 points per true/false question (10 in total).
-  - Levels 1-3: 3 / 2 / 1 points for the answer (attempt 1 / 2 / 3) plus 7 points
-    for the written explanation (10 in total).
+- **Two parts per level:** Levels 1-3 are each split into two parts that are played
+  and scored separately. Choosing a level on the main menu opens a small pop-up:
+  - **Level XA - Trace challenge:** find the key (or, in Level 1, the number of 1
+    bits). 3 / 2 / 1 points for attempt 1 / 2 / 3. Solving it on any attempt passes
+    it and takes you straight to part B. Three wrong attempts fail it and give you a
+    **new seed**, so the key can't be brute-forced by replaying.
+  - **Level XB - Short response:** explain your reasoning in writing (7 points). It
+    unlocks once part A is passed, and needs **70%** (5 of 7) to pass.
+- **Unlocking:** the next level unlocks when both parts are passed. The Introduction
+  and the Review are single parts.
+- **Retrying:** in the pop-up, a part that was passed without full marks, or failed,
+  shows a red circular arrow. Click it once to see "Retry level? This will erase your
+  previous attempt", and click it again to reset the part and start it. Retrying a
+  trace challenge scrambles the seed; retrying a short response draws a different
+  question. A part with full marks shows a green check mark instead.
+- **Scoring:**
+  - Introduction: 5 points per true/false question (10 in total, 70% to pass).
+  - Levels 1-3: 3 for the trace challenge + 7 for the short response (10 in total).
   - Review: 5 points per true/false question (30 in total, so 5 of 6 must be right).
 - **Question pools:** questions are drawn at random, and never the same one twice in
   a row:
@@ -73,15 +86,14 @@ automatically.
     Questions 1-2 are about Level 1, 3-4 about Level 2 and 5-6 about Level 3.
 - **Finishing:** when every level is passed, the padlock on the main menu opens and
   its blinking LED turns from red to green.
-- **Failing:** below 70% the level must be played again. Failing a level that uses
-  the seed's data (Level 1 onwards) also gives you a **new seed**, so the key can't
-  be brute-forced by replaying.
 - **Sound:** the SOUND and MUSIC icons in the top-right of the main menu switch the
   effects and the background music on and off. Inside a level, press **Esc** to open
   the audio menu with the same two switches. Press Esc again (or RESUME) to close it.
 - **Developer mode (temporary):** the DEV MODE button on the main menu unlocks every
-  level for testing. It does not count as passing them, so the lock stays shut. It
-  will be removed later.
+  level and gives full points for every level and part not yet really played, so
+  the lock opens. Anything played while it is on is recorded as usual. Short-response
+  and true/false pages get a red DEV: NEXT QUESTION button that steps through the
+  whole question pool. It will be removed later.
 - **Saving:** progress, scores and the seed are saved automatically.
 
 ### Command-line options
@@ -115,9 +127,9 @@ All code lives in `sidechannel_game/`:
 | `screen_review.py`, `review_content.py` | Review level (reuses the introduction screen); text and true/false pools in `review_content.py` |
 | `question_pools.py` | Short-answer question pools of Levels 1-3, with their rubrics |
 | `audio_menu.py` | The Esc audio menu shown inside levels |
-| `screen_level1.py` | Level 1 (timing attack) screens |
+| `screen_level1.py` | Level 1 (timing attack): part A (lab) and part B (short response) |
 | `game_with_hints.py` | Level 1 simulation, hints and short-answer scoring |
-| `screen_power.py`, `power_rules.py` | Levels 2 and 3 (prototypes): screens, and their text, hints and rubric |
+| `screen_power.py`, `power_rules.py` | Levels 2 and 3 (prototypes): parts A and B, and their text and hints |
 | `config.py` | Tunable numbers: key, timing jitter, batch sizes, attempts, power-trace model |
 | `sim.py` | Power-trace model for Levels 2 and 3 |
 | `progress.py` | Save file, scores, pass mark, unlocking |

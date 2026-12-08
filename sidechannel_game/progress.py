@@ -15,6 +15,8 @@ What is stored
     seed       the player's seed (text exactly as entered / generated)
     levels     per level: whether it was completed (= passed) plus score details.
                A failed level keeps only {failed, score, max_score, fails}.
+               Levels 1-3 are stored as two SUB-LEVELS each (see SUBLEVELS):
+               "level1a" (trace challenge) and "level1b" (short response).
     settings   sound-effects / music on-off, developer mode
     flags      small "have we shown this once" markers (e.g. the Level 1 tour)
                plus which pool questions were asked last (see pick_question)
@@ -39,12 +41,27 @@ LEVELS = [
 ]
 LEVEL_IDS = [lid for lid, _ in LEVELS]
 
+# Levels 1-3 are split into two parts that are played and scored separately:
+#   A  trace challenge  (find the key / bit count)   3 / 2 / 1 points
+#   B  short response   (explain it in writing)      7 points
+# B unlocks once A is passed; the next level unlocks once A and B are passed.
+SUBLEVELS = {
+    "level1": [("level1a", "LEVEL 1A - TRACE CHALLENGE"), ("level1b", "LEVEL 1B - SHORT RESPONSE")],
+    "level2": [("level2a", "LEVEL 2A - TRACE CHALLENGE"), ("level2b", "LEVEL 2B - SHORT RESPONSE")],
+    "level3": [("level3a", "LEVEL 3A - TRACE CHALLENGE"), ("level3b", "LEVEL 3B - SHORT RESPONSE")],
+}
+PARENT = {sub: lid for lid, subs in SUBLEVELS.items() for sub, _ in subs}
+TRACE_PARTS = tuple(subs[0][0] for subs in SUBLEVELS.values())     # level1a, ...
+
 # Scores shown in the menu. TINKER: set SHOW_REAL_SCORES = False to go back to
 # the "0/0" placeholder everywhere.
 SHOW_REAL_SCORES = True
 PLACEHOLDER_SCORE = "0/0"          # levels with no scoring yet
-MAX_SCORES = {"intro": 10, "level1": 10, "level2": 10, "level3": 10,
-              "review": 30}                                    # 0/N before playing
+MAX_SCORES = {"intro": 10, "review": 30,
+              "level1a": 3, "level1b": 7, "level2a": 3, "level2b": 7,
+              "level3a": 3, "level3b": 7}
+for _lid, _subs in SUBLEVELS.items():                     # a level = the sum of its parts
+    MAX_SCORES[_lid] = sum(MAX_SCORES[sub] for sub, _ in _subs)
 
 # Levels that are playable but still under development: the menu marks them
 # *PROTOTYPE* once they are unlocked.
@@ -52,19 +69,27 @@ PROTOTYPE_LEVELS = ("level2", "level3")
 
 # A level is passed with at least this share of its points; below it the level
 # is failed, stays incomplete, and must be played again before the next unlocks.
+# Exception: a TRACE CHALLENGE is passed with any points at all (solved on
+# attempt 1, 2 or 3); it fails only when all 3 attempts are wrong.
 PASS_FRACTION = 0.70
 
 # Levels whose data comes from the seed. Failing one of these gives the player a
 # NEW random seed (new key), so a level can't be brute-forced by replaying it.
-SEEDED_LEVELS = ("level1", "level2", "level3")
+SEEDED_LEVELS = TRACE_PARTS
 
 
 def level_name(level_id):
-    return dict(LEVELS).get(level_id, level_id.upper())
+    names = dict(LEVELS)
+    for subs in SUBLEVELS.values():
+        names.update(subs)
+    return names.get(level_id, level_id.upper())
 
 
-def passed(score, max_score):
-    """True if score is at least PASS_FRACTION of max_score."""
+def passed(score, max_score, level_id=None):
+    """True if score is at least PASS_FRACTION of max_score (any points at all
+    for a trace challenge)."""
+    if level_id in TRACE_PARTS:
+        return score > 0
     return max_score > 0 and score >= PASS_FRACTION * max_score - 1e-9
 
 
@@ -135,7 +160,22 @@ class SaveData:
             merged["settings"] = {**_blank()["settings"], **loaded.get("settings", {})}
             self.path = candidate
             self.data = merged
+            self._migrate()
             return
+
+    def _migrate(self):
+        """Saves from before the A / B split stored "level1" etc. as one record:
+        turn a completed one into its two parts, drop an unfinished one."""
+        levels = self.data["levels"]
+        for lid, subs in SUBLEVELS.items():
+            old = levels.pop(lid, None)
+            if not old or not old.get("completed"):
+                continue
+            (a, _), (b, _) = subs
+            levels.setdefault(a, {"completed": True, "score": int(old.get("bit_points", 0)),
+                                  "max_score": MAX_SCORES[a]})
+            levels.setdefault(b, {"completed": True, "score": int(old.get("sa_points", 0)),
+                                  "max_score": MAX_SCORES[b]})
 
     def save(self):
         """Write atomically so a crash mid-write cannot corrupt the save."""
@@ -175,18 +215,72 @@ class SaveData:
         """The stored record for a level (a dict; empty if never played)."""
         return self.data["levels"].setdefault(level_id, {})
 
-    def is_complete(self, level_id):
-        return bool(self.data["levels"].get(level_id, {}).get("completed"))
+    def is_complete(self, level_id, real=False):
+        """Passed? A level with parts is complete when every part is.
+        In developer mode every level counts as complete (with full points)
+        unless real=True, which looks only at what was actually played."""
+        if level_id in SUBLEVELS:
+            return all(self.is_complete(sub, real) for sub, _ in SUBLEVELS[level_id])
+        if bool(self.data["levels"].get(level_id, {}).get("completed")):
+            return True
+        return self.dev_mode and not real
+
+    def result(self, level_id):
+        """(score, max_score) of the last scored attempt, or None if never
+        scored. A level with parts adds up its parts. Developer mode gives full
+        points to everything that has not really been completed."""
+        if level_id in SUBLEVELS:
+            parts = [self.result(sub) for sub, _ in SUBLEVELS[level_id]]
+            if not any(parts):
+                return None
+            return (sum(p[0] for p in parts if p), MAX_SCORES[level_id])
+        rec = self.data["levels"].get(level_id, {})
+        if self.dev_mode and not rec.get("completed"):
+            return (MAX_SCORES.get(level_id, 0),) * 2
+        if "score" in rec and "max_score" in rec:
+            return (rec["score"], rec["max_score"])
+        return None
+
+    def is_perfect(self, level_id):
+        """Completed with every point."""
+        res = self.result(level_id)
+        return self.is_complete(level_id) and res is not None and res[0] >= res[1]
+
+    def is_failed(self, level_id):
+        return bool(self.data["levels"].get(level_id, {}).get("failed"))
 
     def is_unlocked(self, level_id):
+        """Levels unlock in order; part B unlocks when part A is passed. Once
+        unlocked, a level stays unlocked (retrying an earlier part doesn't lock
+        it again)."""
         if self.dev_mode:                    # developer mode: everything is open
             return True
-        index = LEVEL_IDS.index(level_id)
-        return index == 0 or self.is_complete(LEVEL_IDS[index - 1])
+        if level_id in self.data["flags"].get("unlocked", []):
+            return True
+        if level_id in PARENT:
+            subs = [sub for sub, _ in SUBLEVELS[PARENT[level_id]]]
+            k = subs.index(level_id)
+            ok = self.is_unlocked(PARENT[level_id]) if k == 0 else self.is_complete(subs[k - 1])
+        else:
+            index = LEVEL_IDS.index(level_id)
+            ok = index == 0 or self.is_complete(LEVEL_IDS[index - 1])
+        if ok:
+            self.data["flags"].setdefault("unlocked", []).append(level_id)
+        return ok
+
+    def retry(self, level_id):
+        """Erase a part's previous attempt so it can be played again. Retrying a
+        trace challenge scrambles the seed (new key). Returns the new seed or None."""
+        self.data["levels"].pop(level_id, None)
+        if level_id in SEEDED_LEVELS:
+            return self.reseed()
+        self.save()
+        return None
 
     @property
     def all_complete(self):
-        """True once every level has been passed (the menu lock opens)."""
+        """True once every level has been passed (the menu lock opens).
+        Developer mode counts as everything passed."""
         return all(self.is_complete(lid) for lid in LEVEL_IDS)
 
     def update_level(self, level_id, **fields):
@@ -226,9 +320,9 @@ class SaveData:
         """What the menu prints under a level name: the last score, or 0/max."""
         if not SHOW_REAL_SCORES:
             return PLACEHOLDER_SCORE
-        rec = self.data["levels"].get(level_id, {})
-        if "score" in rec and "max_score" in rec:
-            return "%s/%s" % (rec["score"], rec["max_score"])
+        res = self.result(level_id)
+        if res is not None:
+            return "%s/%s" % res
         if level_id in MAX_SCORES:
             return "0/%d" % MAX_SCORES[level_id]
         return PLACEHOLDER_SCORE
