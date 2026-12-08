@@ -9,11 +9,14 @@ Each page is a dictionary. There are two kinds:
        "text": ["First paragraph.", "Second paragraph with a **highlighted term**."],
        "figure": "square_multiply"}
 
-  A true/false check page:
+  A true/false check page. "tf" is a POOL (a list) of questions: each time the
+  level is played ONE of them is picked at random, never the same one as the
+  player got last time on that page. (A single dict also works: no pool.)
       {"title": "CHECK YOURSELF",
-       "tf": {"statement": "A sentence the player judges.",
-              "answer": False,                       # the correct answer
-              "explanation": "Shown after they answer."}}
+       "tf": [{"statement": "A sentence the player judges.",
+               "answer": False,                       # the correct answer
+               "explanation": "Shown after they answer."},
+              {...}, {...}, {...}]}
 
 Notes
   * Wrap a phrase in **double asterisks** to highlight it as a key term.
@@ -66,11 +69,23 @@ PAGES = [
     },
     {
         "title": "CHECK YOURSELF",
-        "tf": {
-            "statement": "A multiply happens on every key bit.",
-            "answer": False,
-            "explanation": "The multiply happens only when the key bit is 1.",
-        },
+        "tf": [     # section 1: hardware security, side channels, square-and-multiply
+            {"statement": "A multiply happens on every key bit.",
+             "answer": False,
+             "explanation": "The multiply happens only when the key bit is 1."},
+            {"statement": "A side channel is an unintended signal, such as time or power, "
+                          "that a device gives off while it works.",
+             "answer": True,
+             "explanation": "Time, power draw and radio emissions are all side channels."},
+            {"statement": "If the math of a cipher is unbreakable, the chip running it "
+                          "cannot leak the key.",
+             "answer": False,
+             "explanation": "Strong math on leaky hardware is still leaky: the physics "
+                            "of the chip can give the key away."},
+            {"statement": "A key with more 1 bits takes longer for the lock to process.",
+             "answer": True,
+             "explanation": "Every 1 bit adds a multiply, and every multiply costs time."},
+        ],
     },
     {
         "title": "THE LEAKAGE MODEL",
@@ -99,12 +114,25 @@ PAGES = [
     },
     {
         "title": "CHECK YOURSELF",
-        "tf": {
-            "statement": "Simple power analysis can sometimes recover a key from a "
-                         "single trace.",
-            "answer": True,
-            "explanation": "If the operations are visibly different, one trace can be "
-                           "enough.",
-        },
+        "tf": [     # section 2: leakage model, SPA, SNR
+            {"statement": "Simple power analysis can sometimes recover a key from a "
+                          "single trace.",
+             "answer": True,
+             "explanation": "If the operations are visibly different, one trace can be "
+                            "enough."},
+            {"statement": "In this game, a taller block in the power trace means the key "
+                          "bit is 1.",
+             "answer": False,
+             "explanation": "Block height follows the Hamming weight of the DATA. The key "
+                            "bit shows up in the length: S alone or S then M."},
+            {"statement": "With a low signal-to-noise ratio, the pattern in a single trace "
+                          "is easy to read.",
+             "answer": False,
+             "explanation": "Low SNR means the noise buries the signal, so you need extra "
+                            "tricks such as averaging."},
+            {"statement": "The Hamming weight of a word is the number of 1 bits in it.",
+             "answer": True,
+             "explanation": "A random 32-bit word has 16 ones on average."},
+        ],
     },
 ]

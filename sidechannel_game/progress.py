@@ -15,8 +15,9 @@ What is stored
     seed       the player's seed (text exactly as entered / generated)
     levels     per level: whether it was completed (= passed) plus score details.
                A failed level keeps only {failed, score, max_score, fails}.
-    settings   sound-effects / music on-off (audio comes later)
+    settings   sound-effects / music on-off, developer mode
     flags      small "have we shown this once" markers (e.g. the Level 1 tour)
+               plus which pool questions were asked last (see pick_question)
 """
 
 import json
@@ -42,7 +43,8 @@ LEVEL_IDS = [lid for lid, _ in LEVELS]
 # the "0/0" placeholder everywhere.
 SHOW_REAL_SCORES = True
 PLACEHOLDER_SCORE = "0/0"          # levels with no scoring yet
-MAX_SCORES = {"intro": 10, "level1": 10, "level2": 10, "level3": 10}  # 0/N before playing
+MAX_SCORES = {"intro": 10, "level1": 10, "level2": 10, "level3": 10,
+              "review": 30}                                    # 0/N before playing
 
 # Levels that are playable but still under development: the menu marks them
 # *PROTOTYPE* once they are unlocked.
@@ -177,8 +179,15 @@ class SaveData:
         return bool(self.data["levels"].get(level_id, {}).get("completed"))
 
     def is_unlocked(self, level_id):
+        if self.dev_mode:                    # developer mode: everything is open
+            return True
         index = LEVEL_IDS.index(level_id)
         return index == 0 or self.is_complete(LEVEL_IDS[index - 1])
+
+    @property
+    def all_complete(self):
+        """True once every level has been passed (the menu lock opens)."""
+        return all(self.is_complete(lid) for lid in LEVEL_IDS)
 
     def update_level(self, level_id, **fields):
         self.level(level_id).update(fields)
@@ -233,9 +242,46 @@ class SaveData:
         self.save()
         return self.data["settings"][name]
 
+    # DEV MODE (temporary, for testing): unlocks every level. It is stored with
+    # the settings so it survives NEW GAME. Remove with the menu button.
+    @property
+    def dev_mode(self):
+        return bool(self.data["settings"].get("dev_mode", False))
+
+    def toggle_dev_mode(self):
+        self.data["settings"]["dev_mode"] = not self.dev_mode
+        self.save()
+        return self.dev_mode
+
     def flag(self, name):
         return bool(self.data["flags"].get(name))
 
     def set_flag(self, name, value=True):
         self.data["flags"][name] = value
         self.save()
+
+    # ------------------------------------------------------- question pools
+    def pick_question(self, key, pool_size, hold=False):
+        """Pick a random index into a question pool of `pool_size` items that is
+        never the same as the one picked last time for `key`.
+
+        hold=True keeps the pick until release_question(key) is called, so a
+        player who leaves a level and comes back sees the same question (and
+        can't re-roll for an easier one)."""
+        flags = self.data["flags"]
+        held = flags.setdefault("q_held", {})
+        if hold and key in held and 0 <= held[key] < pool_size:
+            return held[key]
+        last = flags.setdefault("q_last", {}).get(key)
+        choices = [i for i in range(pool_size) if i != last] or list(range(pool_size))
+        index = random.choice(choices)
+        flags["q_last"][key] = index
+        if hold:
+            held[key] = index
+        self.save()
+        return index
+
+    def release_question(self, key):
+        """Forget a held pick: the next pick_question draws a new question."""
+        if self.data["flags"].get("q_held", {}).pop(key, None) is not None:
+            self.save()

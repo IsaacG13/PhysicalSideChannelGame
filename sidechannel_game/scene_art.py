@@ -35,6 +35,8 @@ WOOD_EDGE = (176, 122, 70)
 
 LED_RED_ON = (255, 70, 70)
 LED_RED_OFF = (110, 24, 24)
+LED_GREEN_ON = (90, 255, 120)       # blinks green once every level is passed
+LED_GREEN_OFF = (20, 84, 40)
 
 LAMP_BULB_Y = 10
 POOL_WIDEN = 1.3     # how much wider the pool gets than the cone at the table edge
@@ -186,14 +188,26 @@ PADLOCK = [
     ".oGGGGGGGGDo.",
     ".oooooooooo..",
 ]
+PADLOCK_OPEN = [          # shackle lifted out of the body: the lock is open
+    "....SSSSS....",
+    "...SS...SS...",
+    "...S.....S...",
+    "...S.....S...",
+    "...S.........",
+    "...S.........",
+    "...S.........",
+    "...S.........",
+] + PADLOCK[5:]
 PADLOCK_PALETTE = {
     "S": (205, 210, 224), "o": (110, 72, 12), "g": (255, 236, 150),
     "G": (240, 184, 52), "D": (196, 138, 30), "k": (40, 24, 8),
 }
 
 
-def draw_mcu(buf, lay, led_on=True):
-    """The smart-lock microcontroller board (and its padlock), lit by the lamp."""
+def draw_mcu(buf, lay, led_on=True, unlocked=False):
+    """The smart-lock microcontroller board (and its padlock), lit by the lamp.
+    unlocked=True (every level passed): the blinking LED is green and the
+    padlock is drawn open."""
     x, y = lay["mcu_x"], lay["mcu_y"]
     w = buf.shape[1]
     _shadow(buf, x + 29, y + 33, 36, 6, 0.45)
@@ -246,11 +260,14 @@ def draw_mcu(buf, lay, led_on=True):
     # header pins along the bottom edge
     for i in range(7):
         _fill(buf, x + 10 + i * 4, y + 27, x + 11 + i * 4, y + 28, pad)
-    # status LEDs (the red one blinks)
-    r = LED_RED_ON if led_on else LED_RED_OFF
+    # status LEDs (the left one blinks: red while locked, green once unlocked)
+    if unlocked:
+        r, glow = (LED_GREEN_ON if led_on else LED_GREEN_OFF), (50, 150, 80)
+    else:
+        r, glow = (LED_RED_ON if led_on else LED_RED_OFF), (150, 60, 50)
     if led_on:                                                       # tiny glow
         for dx, dy in ((48, 24), (51, 24), (49, 23), (50, 23), (49, 26), (50, 26)):
-            buf[y + dy, x + dx] = (150, 60, 50)
+            buf[y + dy, x + dx] = glow
     _fill(buf, x + 49, y + 24, x + 50, y + 25, r)
     _fill(buf, x + 52, y + 24, x + 53, y + 25, (70, 255, 130))
 
@@ -265,7 +282,10 @@ def draw_mcu(buf, lay, led_on=True):
     # the padlock that this controller operates
     px, py = lay["padlock_x"], lay["padlock_y"]
     _shadow(buf, px + 6, py + 14, 10, 3, 0.5)
-    draw_bitmap(buf, px, py, PADLOCK, PADLOCK_PALETTE)
+    if unlocked:
+        draw_bitmap(buf, px, py - 3, PADLOCK_OPEN, PADLOCK_PALETTE)
+    else:
+        draw_bitmap(buf, px, py, PADLOCK, PADLOCK_PALETTE)
 
 
 # =============================================================================
@@ -274,7 +294,7 @@ def draw_mcu(buf, lay, led_on=True):
 _cache = {}
 
 
-def build_backdrop(w=SCENE_W, h=SCENE_H, led_on=True):
+def build_backdrop(w=SCENE_W, h=SCENE_H, led_on=True, unlocked=False):
     """Return the finished scene as an h x w x 3 uint8 array.
     The (expensive) room is cached per size; only the board is redrawn."""
     w, h = max(w, SCENE_W), max(h, SCENE_H)
@@ -286,7 +306,7 @@ def build_backdrop(w=SCENE_W, h=SCENE_H, led_on=True):
         _draw_lamp(room, lay)
         _cache[(w, h)] = room
     buf = _cache[(w, h)].copy()
-    draw_mcu(buf, lay, led_on)
+    draw_mcu(buf, lay, led_on, unlocked)
     return buf
 
 

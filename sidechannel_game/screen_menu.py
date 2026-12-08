@@ -11,6 +11,11 @@ with the built-in pixel font, so it looks the same on every operating system.
 
 Controls: mouse (hover + click) or keyboard (Up / Down / Enter).
 
+Also on the menu: SOUND / MUSIC icons (top right), the DEV MODE button that
+unlocks every level for testing (temporary), and a hint that ESC opens the
+audio menu inside a level. Once every level is passed the padlock is drawn
+open and the board's LED blinks green instead of red.
+
 TINKER: layout numbers are at the top of the file. Level names and the
 unlock order live in progress.py (LEVELS).
 """
@@ -37,6 +42,9 @@ LIST_PITCH = 19              # vertical distance between levels
 MESSAGE_Y = 161
 MESSAGE_MAX_W = 196          # long messages wrap so they stay clear of the board art
 BOTTOM_FROM_EDGE = 11        # the SEED / NEW GAME row sits this far above the bottom
+DEV_Y = 40                   # DEV MODE toggle (right edge, beside "ATTACK!")
+ESC_HINT_Y = 58              # "press esc ..." hint (right edge, above the board)
+ESC_HINT = ["PRESS ESC WHEN IN", "A LEVEL TO OPEN", "THE AUDIO MENU"]
 
 # --- colours -------------------------------------------------------------------
 INK = (10, 6, 20)
@@ -128,7 +136,8 @@ class MenuScreen(tk.Frame):
     # ---------------------------------------------------------------- drawing
     def _compose(self):
         """Draw the backdrop plus all menu text into one pixel image."""
-        buf = scene_art.build_backdrop(self.sw, self.sh, self.led_on)
+        buf = scene_art.build_backdrop(self.sw, self.sh, self.led_on,
+                                       unlocked=self.save.all_complete)
         self.hit = []
         bottom_y = self.sh - BOTTOM_FROM_EDGE
 
@@ -163,7 +172,30 @@ class MenuScreen(tk.Frame):
         self.hit.append(("new", None, sx - 2, bottom_y - 3, sx + w + 2, bottom_y + h + 3))
 
         self._draw_icons(buf)
+        self._draw_dev_toggle(buf)
+        for k, line in enumerate(ESC_HINT):            # small right-aligned hint
+            tw = pixelfont.text_size(line)[0]
+            pixelfont.draw_text(buf, self.sw - 6 - tw, ESC_HINT_Y + k * 9, line, MUTED,
+                                outline=INK)
         return buf
+
+    def _draw_dev_toggle(self, buf):
+        """DEV MODE button (temporary, for testing): unlocks every level."""
+        on = self.save.dev_mode
+        hot = self.hover_icon == "dev"
+        label = "DEV MODE: " + ("ON" if on else "OFF")
+        tw, th = pixelfont.text_size(label)
+        x = self.sw - 6 - tw
+        bx0, by0, bx1, by1 = x - 3, DEV_Y - 3, x + tw + 2, DEV_Y + th + 2
+        buf[by0:by1 + 1, bx0:bx1 + 1] = (60, 14, 22) if on else (22, 17, 44)
+        edge = AMBER if hot else (BAD if on else (91, 75, 154))
+        buf[by0, bx0:bx1 + 1] = edge
+        buf[by1, bx0:bx1 + 1] = edge
+        buf[by0:by1 + 1, bx0] = edge
+        buf[by0:by1 + 1, bx1] = edge
+        color = AMBER_HI if hot else (BAD if on else MUTED)
+        pixelfont.draw_text(buf, x, DEV_Y, label, color)
+        self.hit.append(("dev", None, bx0, by0, bx1, by1))
 
     def _draw_level(self, buf, i, lid, name):
         y = LIST_Y + i * LIST_PITCH
@@ -258,7 +290,7 @@ class MenuScreen(tk.Frame):
         return None, None
 
     def _set_hover(self, kind, key):
-        icon = key if kind == "icon" else ("new" if kind == "new" else None)
+        icon = key if kind == "icon" else (kind if kind in ("new", "dev") else None)
         changed = icon != self.hover_icon
         self.hover_icon = icon
         if kind == "level" and key != self.sel:
@@ -283,6 +315,11 @@ class MenuScreen(tk.Frame):
                 audio.set_music(on)
             audio.play("click")             # silent when SOUND was just turned off
             self.render()
+        elif kind == "dev":
+            audio.play("click")
+            on = self.save.toggle_dev_mode()
+            self.say("DEVELOPER MODE ON: ALL LEVELS UNLOCKED" if on
+                     else "DEVELOPER MODE OFF")
         elif kind == "new":
             audio.play("click")
             if time.time() < self.confirm_until:

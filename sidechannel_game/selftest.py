@@ -10,6 +10,8 @@ It simulates many students (many random seeds) and reports:
   * Level 2: how often a simple automatic decoder reads the key from ONE trace
   * Level 3: how often it reads the key from the average of N traces
   * Protected device: the same decoder should do no better than chance
+  * Question pools: every short-answer question has a full-marks sample
+    answer, and every true/false page has a pool of 4 questions
 
 The decoder here is a testing tool, not part of the game.
 """
@@ -72,7 +74,43 @@ def trace_success(sigma: float, n_traces: int, protected: bool = False) -> float
     return ok / STUDENTS
 
 
+def check_question_pools():
+    """Sanity-check question_pools.py, intro_content.py and review_content.py."""
+    import intro_content
+    import question_pools as qp
+    import review_content
+    problems = []
+    for lid, pool in qp.POOLS.items():
+        if len(pool) != 5:
+            problems.append("%s: %d short-answer questions (expected 5)" % (lid, len(pool)))
+        for i, (q, sample) in enumerate(zip(pool, qp.SAMPLES[lid]), 1):
+            if qp.max_points(q) != 7:
+                problems.append("%s question %d is worth %d points, not 7"
+                                % (lid, i, qp.max_points(q)))
+            got = sum(q["points"][rid] for rid, met, _, _ in qp.score(q, sample) if met)
+            if got != qp.max_points(q):
+                problems.append("%s question %d: sample answer scores %d / %d"
+                                % (lid, i, got, qp.max_points(q)))
+            if any(met for _, met, _, _ in qp.score(q, "I am not sure about this one, "
+                                                       "it is a very hard question.")):
+                problems.append("%s question %d: a blank answer scores points" % (lid, i))
+    for name, pages, slots in (("intro", intro_content.PAGES, 2),
+                               ("review", review_content.PAGES, 6)):
+        tf = [p["tf"] for p in pages if "tf" in p]
+        if len(tf) != slots:
+            problems.append("%s: %d true/false pages (expected %d)" % (name, len(tf), slots))
+        for k, pool in enumerate(tf, 1):
+            if not isinstance(pool, list) or len(pool) != 4:
+                problems.append("%s true/false page %d: pool should hold 4 questions"
+                                % (name, k))
+    return problems
+
+
 if __name__ == "__main__":
+    print("QUESTION POOLS")
+    issues = check_question_pools()
+    print("  all OK" if not issues else "\n".join("  PROBLEM: " + x for x in issues))
+    print()
     print(f"({STUDENTS} simulated students per row)\n")
 
     print("LEVEL 1 - correct 1-bit count from rounding the mean timing")
