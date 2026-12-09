@@ -23,6 +23,8 @@ Files
     audio_menu.py     the ESC pause / audio menu shown inside levels
     question_pools.py the short-answer questions of Levels 1-3 (random pick)
     screen_review.py, review_content.py   the Review level
+    screen_congrats.py  congratulations (and the way into hard mode)
+    screen_hard.py    HARD MODE: the trace challenges against the clock
     progress.py       save file
 """
 
@@ -68,11 +70,13 @@ class App:
             self.show_seed(first_time=True)
 
     # -------------------------------------------------------------- switching
-    def _swap(self, make_screen):
+    def _swap(self, make_screen, track=None):
         self.close_audio_menu()
         self.level_id = None
         if self.screen is not None:
             self.screen.destroy()
+        # hard mode has its own music
+        audio.set_track(track or ("hard" if self.save.hard_active else "normal"))
         self.screen = make_screen(self.container)
         self.screen.pack(fill="both", expand=True)
 
@@ -115,7 +119,7 @@ class App:
     # -------------------------------------------------------------- screens
     def show_menu(self, message=None, seconds=3.5):
         if (not self.save.flag("congrats_perfect") and not self.save.dev_mode
-                and self.save.all_perfect(real=True)):
+                and not self.save.hard_active and self.save.all_perfect(real=True)):
             self.show_congrats()          # a retry just completed the perfect run
             return
         from screen_menu import MenuScreen
@@ -129,12 +133,33 @@ class App:
         from screen_congrats import CongratsScreen
         if self.save.all_perfect(real=True):
             self.save.set_flag("congrats_perfect")
-        self._swap(lambda parent: CongratsScreen(parent, self))
+        self._swap(lambda parent: CongratsScreen(parent, self), track="normal")
+
+    def enter_hard_mode(self):
+        """The congratulations screen's UNLOCK HARD MODE button."""
+        self.save.unlock_hard()
+        self.show_menu(message=self.hard_message(), seconds=7)
+
+    def toggle_hard_mode(self):
+        """The menu's HARD MODE / NORMAL MODE button."""
+        on = not self.save.hard_active
+        self.save.set_hard_active(on)
+        self.show_menu(message=self.hard_message() if on else "NORMAL MODE", seconds=7)
+
+    def hard_message(self):
+        return "DEVICE SPECS ARE NOW SEEDED!\nNOTE S AND M: LEVELS HIDE THEM."
+
+    def open_hard(self, level_id):
+        """A hard-mode trace challenge ("level1" / "level2" / "level3")."""
+        from screen_hard import SCREENS
+        self._swap(lambda parent: SCREENS[level_id](parent, self), track="hard")
+        self.level_id = "hard_" + level_id
 
     def fail_message(self, level_id, new_seed=None):
         """Menu message after a failed level (shown instead of 'UNLOCKED!')."""
         from progress import level_name
-        text = "SCORE HIGHER ON %s TO PROCEED!\n" % level_name(level_id)
+        goal = "FINISH THE GAME" if level_id == "review" else "PROCEED"
+        text = "SCORE HIGHER ON %s TO %s!\n" % (level_name(level_id), goal)
         if new_seed:
             text += "YOUR TAMPERING HAS CAUSED THE SEED TO SCRAMBLE!."
         return text
@@ -147,9 +172,10 @@ class App:
         """Called by the menu after the player confirms."""
         self.show_seed(first_time=False)
 
-    def begin_game(self, seed):
-        """Called by the seed screen: save the seed, wipe progress, go to menu."""
-        self.save.new_game(seed)
+    def begin_game(self, seed, everything=False):
+        """Called by the seed screen: save the seed, wipe progress, go to menu.
+        everything=True (RESET COMPLETELY) also erases hard mode and the trophy."""
+        self.save.new_game(seed, everything=everything)
         self.show_menu()
 
     def open_level(self, level_id, retry_seed=None):

@@ -11,6 +11,9 @@ off afterwards to see the game exactly as a student would.
     points; everything else: 70%)
   * a lower score above 0 records a failed attempt
   * 0 erases the part's record
+
+Hard mode: UNLOCK HARD switches it on, CLEAR HARD marks all three hard
+levels cleared (the trophy), RESET HARD erases hard mode and the trophy.
 """
 
 import tkinter as tk
@@ -75,6 +78,12 @@ class DevTools(tk.Frame):
                     font=self.F["small"]).pack(side="left")
         RetroButton(row, "ALL ZERO", lambda: self._fill(False), kind="secondary",
                     font=self.F["small"]).pack(side="left", padx=(6, 0))
+        row3 = tk.Frame(body, bg=C["panel2"])
+        row3.pack(fill="x", pady=(10, 0))
+        for text, cmd in (("UNLOCK HARD", self.hard_unlock), ("CLEAR HARD", self.hard_clear),
+                          ("RESET HARD", self.hard_reset)):
+            RetroButton(row3, text, cmd, kind="bad", font=self.F["small"]).pack(
+                side="left", padx=(0, 6))
         row2 = tk.Frame(body, bg=C["panel2"])
         row2.pack(fill="x", pady=(10, 0))
         RetroButton(row2, "CLOSE", self.close, kind="secondary",
@@ -138,6 +147,25 @@ class DevTools(tk.Frame):
         sv.data["flags"].pop("congrats_perfect", None)
         sv.save()
         self.total_lbl.config(text=self.total_lbl.cget("text") + "   - SAVED")
+
+    # -------------------------------------------------------------- hard mode
+    def hard_unlock(self):
+        self.save.unlock_hard()
+        self.close()
+        self.app.show_menu(message=self.app.hard_message(), seconds=7)
+
+    def hard_clear(self):
+        self.save.unlock_hard()
+        for lid in progress.HARD_LEVELS:
+            self.save.hard_clear(lid, time_left=0)
+        self.close()
+        self.app.show_menu(message="DEV: ALL HARD LEVELS CLEARED (TROPHY)")
+
+    def hard_reset(self):
+        self.save.data.pop("hard", None)
+        self.save.save()
+        self.close()
+        self.app.show_menu(message="DEV: HARD MODE RESET")
 
     def apply_and_congrats(self):
         self.apply()

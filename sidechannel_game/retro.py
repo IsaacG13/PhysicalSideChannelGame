@@ -41,8 +41,38 @@ PALETTE = {
     "good": "#5cff8a",
     "bad": "#ff5a5a",
     "warn": "#ffd35a",
+    "grid": "#2a2352",        # dotted plot grid
+}
+NORMAL_PALETTE = dict(PALETTE)
+# Hard mode: crimson panels, lighter red accents, white where normal play is yellow.
+HARD_PALETTE = {
+    "bg": "#140207",
+    "panel": "#2b0710",
+    "panel2": "#420c19",
+    "inset": "#0c0104",
+    "border": "#9e1b32",
+    "border_hi": "#e8435b",
+    "text": "#fff3f4",
+    "muted": "#e7a2ac",
+    "dim": "#7e3541",
+    "amber": "#ffffff",
+    "amber_dk": "#c7a9ae",
+    "amber_hi": "#ffd8de",
+    "cyan": "#ff6b7e",
+    "cyan_dk": "#a32238",
+    "good": "#5cff8a",
+    "bad": "#ff3b3b",
+    "warn": "#ffffff",
+    "grid": "#4a1220",
 }
 C = PALETTE   # short alias used across the code
+
+
+def set_theme(hard):
+    """Switch every colour to the hard-mode palette (or back). The dict is
+    changed in place, so widgets built afterwards pick it up; screens that
+    use it switch back when they close."""
+    C.update(HARD_PALETTE if hard else NORMAL_PALETTE)
 
 
 def rgb(name):
@@ -319,7 +349,7 @@ def style_axes(ax, title="", xlabel="", ylabel=""):
         spine.set_color(C["border_hi"])
         spine.set_linewidth(2)
     ax.tick_params(colors=C["muted"], labelsize=8, width=2)
-    ax.grid(True, color="#2a2352", linewidth=1, linestyle=(0, (1, 2)))
+    ax.grid(True, color=C["grid"], linewidth=1, linestyle=(0, (1, 2)))
     ax.set_axisbelow(True)
     ax.set_title(title, color=C["amber"], fontsize=9, loc="left", fontweight="bold")
     ax.set_xlabel(xlabel, color=C["muted"], fontsize=8)

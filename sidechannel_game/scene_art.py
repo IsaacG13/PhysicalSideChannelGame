@@ -52,6 +52,7 @@ def layout(w, h):
         "pool_cx": lamp_x, "pool_cy": h - 40,
         "mcu_x": w - 84, "mcu_y": h - 66,  # top-left of the circuit board
         "padlock_x": w - 105, "padlock_y": h - 62,
+        "trophy_x": w - 23, "trophy_y": h - 51,    # right of the board (hard mode)
     }
 
 
@@ -135,33 +136,37 @@ def _light_map(w, h, lay):
     return np.clip(np.maximum(cone * (ys < table_y), pool), 0, 1)
 
 
-def _apply_light(img, light, levels=5):
-    """Quantise the light with ordered dithering, then tint and darken the room."""
+def _apply_light(img, light, levels=5, hard=False):
+    """Quantise the light with ordered dithering, then tint and darken the room.
+    hard=True (hard mode): the lamp glows red."""
     h, w = light.shape
     bayer = np.tile(_bayer4(), (h // 4 + 1, w // 4 + 1))[:h, :w]
     steps = levels - 1
     quant = np.clip(np.floor(light * steps + bayer) / steps, 0, 1)   # dithered, banded
     ambient = 0.16
     factor = ambient + (1.0 - ambient) * quant
+    g_b = (0.62, 0.62) if hard else (0.10, 0.38)                      # red / warm light
     tint = np.stack([np.ones_like(quant),
-                     1.0 - 0.10 * quant,
-                     1.0 - 0.38 * quant], axis=-1)                    # warm light
+                     1.0 - g_b[0] * quant,
+                     1.0 - g_b[1] * quant], axis=-1)
     return np.clip(img * factor[..., None] * tint, 0, 255)
 
 
 # =============================================================================
 # Lamp, microcontroller, padlock
 # =============================================================================
-def _draw_lamp(buf, lay):
+def _draw_lamp(buf, lay, hard=False):
     x = lay["lamp_x"]
+    bulb, bulb2, glow_c = (((255, 170, 165), (255, 110, 100), (255, 96, 90)) if hard
+                           else ((255, 244, 190), (255, 224, 140), (255, 222, 130)))
     for row in range(0, 9):                                  # conical shade
         half = 5 + row
         _fill(buf, x - half, row, x + half, row, (58, 56, 84) if row < 8 else (190, 192, 214))
         buf[row, x - half] = (36, 34, 56)
         buf[row, x + half] = (36, 34, 56)
     _fill(buf, x - 3, 2, x - 1, 6, (86, 84, 122))            # highlight on the shade
-    _fill(buf, x - 4, 9, x + 4, 10, (255, 244, 190))         # bulb
-    _fill(buf, x - 2, 11, x + 2, 11, (255, 224, 140))
+    _fill(buf, x - 4, 9, x + 4, 10, bulb)                    # bulb
+    _fill(buf, x - 2, 11, x + 2, 11, bulb2)
     # soft dithered glow around the bulb
     yy, xx = np.mgrid[0:24, 0:44]
     d = np.sqrt((xx - 22) ** 2 + ((yy - 7) * 1.3) ** 2)
@@ -169,7 +174,7 @@ def _draw_lamp(buf, lay):
     glow = np.clip(1 - d / 20, 0, 1) * 0.9 > bay
     region = buf[8:32, x - 22:x + 22]
     sel = glow & (np.sum(region, axis=-1) < 330)
-    region[sel] = (255, 222, 130)
+    region[sel] = glow_c
 
 
 PADLOCK = [
@@ -288,25 +293,73 @@ def draw_mcu(buf, lay, led_on=True, unlocked=False):
         draw_bitmap(buf, px, py, PADLOCK, PADLOCK_PALETTE)
 
 
+TROPHY = [
+    "..HHHHHHH..",
+    "GGHGGGGGDGG",
+    "G.HGGGGGD.G",
+    "G.HGGGGGD.G",
+    ".GHGGGGGDG.",
+    "..HGGGGGD..",
+    "...HGGGD...",
+    "....GGD....",
+    ".....G.....",
+    ".....D.....",
+    "...HGGGD...",
+    "..BBBBBBB..",
+    "..bbbbbbb..",
+]
+TROPHY_PALETTE = {"H": (255, 244, 170), "G": (240, 184, 52), "D": (176, 118, 20),
+                  "B": (92, 60, 40), "b": (60, 38, 26)}
+# sparkle spots around the trophy (dx, dy from its top-left), lit in turn
+SPARKLES = [(-3, 1), (12, -2), (13, 7), (-2, 9), (5, -4), (14, 12), (-4, 4), (9, -3)]
+
+
+def draw_trophy(buf, lay, frame=0):
+    """The hard-mode trophy on the table, to the right of the board, with a
+    few sparkles that twinkle as `frame` counts up."""
+    x, y = lay["trophy_x"], lay["trophy_y"]
+    _shadow(buf, x + 5, y + 13, 7, 2, 0.5)
+    draw_bitmap(buf, x, y, TROPHY, TROPHY_PALETTE)
+    h, w = buf.shape[:2]
+    for k, (dx, dy) in enumerate(SPARKLES):
+        phase = (frame + 3 * k) % 8
+        if phase > 2:
+            continue
+        sx, sy = x + dx, y + dy
+        arm = 1 if phase != 1 else 2
+        for ax, ay in ((0, 0),) + tuple((d * s, 0) for s in range(1, arm + 1) for d in (-1, 1)) \
+                + tuple((0, d * s) for s in range(1, arm + 1) for d in (-1, 1)):
+            px_, py_ = sx + ax, sy + ay
+            if 0 <= px_ < w and 0 <= py_ < h:
+                buf[py_, px_] = (255, 255, 255) if (ax, ay) == (0, 0) else (255, 236, 140)
+
+
 # =============================================================================
 # Public: build the finished backdrop
 # =============================================================================
 _cache = {}
 
 
-def build_backdrop(w=SCENE_W, h=SCENE_H, led_on=True, unlocked=False):
+def build_backdrop(w=SCENE_W, h=SCENE_H, led_on=True, unlocked=False, hard=False,
+                   trophy=False, frame=0):
     """Return the finished scene as an h x w x 3 uint8 array.
+    hard=True: the lamp light is red (hard mode). trophy=True: the hard-mode
+    trophy stands on the table, sparkling as `frame` counts up.
     The (expensive) room is cached per size; only the board is redrawn."""
     w, h = max(w, SCENE_W), max(h, SCENE_H)
     lay = layout(w, h)
-    if (w, h) not in _cache:
+    key = (w, h, bool(hard))
+    if key not in _cache:
         if len(_cache) > 6:
             _cache.clear()
-        room = _apply_light(_unlit_room(w, h, lay), _light_map(w, h, lay)).astype(np.uint8)
-        _draw_lamp(room, lay)
-        _cache[(w, h)] = room
-    buf = _cache[(w, h)].copy()
+        room = _apply_light(_unlit_room(w, h, lay), _light_map(w, h, lay),
+                            hard=hard).astype(np.uint8)
+        _draw_lamp(room, lay, hard)
+        _cache[key] = room
+    buf = _cache[key].copy()
     draw_mcu(buf, lay, led_on, unlocked)
+    if trophy:
+        draw_trophy(buf, lay, frame)
     return buf
 
 

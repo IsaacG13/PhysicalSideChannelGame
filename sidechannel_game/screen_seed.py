@@ -8,6 +8,10 @@ with the player's progress (see progress.py).
 Any text works as a seed ("12345678", "my-team-7", ...). Capitals and small
 letters count as the same seed.
 
+Once hard mode has been unlocked, NEW GAME keeps hard mode and its trophy
+(and with the trophy, every level stays open). The RESET COMPLETELY option
+below the buttons erases those too.
+
 TINKER: the explanatory text is SEED_HELP below.
 """
 
@@ -75,6 +79,22 @@ class SeedScreen(tk.Frame):
                         font=F["btn"]).pack(side="left")
             self.bind_all("<Escape>", lambda e: self.app.show_menu())
 
+        # Hard mode survives a new game; this option erases it as well.
+        self.reset_all = False
+        save = app.save
+        if not first_time and (save.hard_unlocked or save.has_trophy):
+            keep = ("Hard mode, the trophy and its open access to every level"
+                    if save.has_trophy else "Hard mode and its progress")
+            self.reset_note = tk.Label(body, text="%s will be kept." % keep, bg=C["panel"],
+                                       fg=C["muted"], font=F["small"], justify="left",
+                                       wraplength=px(520))
+            self.reset_note.pack(anchor="w", pady=(14, 4))
+            self.reset_btn = RetroButton(body, "", self.toggle_reset, kind="secondary",
+                                         font=F["small"])
+            self.reset_btn.pack(anchor="w")
+            self._keep_text = keep
+            self._refresh_reset()
+
         self.win_id = self.canvas.create_window(0, 0, window=self.form, anchor="w")
         self.canvas.bind("<Configure>", self._on_resize)
         self.after(80, self.entry.focus_set)
@@ -94,6 +114,18 @@ class SeedScreen(tk.Frame):
         if len(text) > 24:
             self.var.set(text[:24])
 
+    def toggle_reset(self):
+        self.reset_all = not self.reset_all
+        self._refresh_reset()
+
+    def _refresh_reset(self):
+        self.reset_btn.config(text="[%s] RESET COMPLETELY" % ("X" if self.reset_all else " "))
+        if self.reset_all:
+            self.reset_note.config(text="START will erase EVERYTHING: normal progress, "
+                                   "hard mode and the trophy.", fg=C["bad"])
+        else:
+            self.reset_note.config(text="%s will be kept." % self._keep_text, fg=C["muted"])
+
     def randomize(self):
         self.var.set(random_seed())
         self.entry.select_range(0, "end")
@@ -107,7 +139,7 @@ class SeedScreen(tk.Frame):
             self.status.config(text="Type a seed, or press RANDOMIZE.", fg=C["bad"])
             return
         self.unbind_all("<Escape>")
-        self.app.begin_game(seed)
+        self.app.begin_game(seed, everything=self.reset_all)
 
     def destroy(self):
         try:

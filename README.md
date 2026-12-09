@@ -157,8 +157,31 @@ automatically.
   congratulations screen with the score of every level:
   - all levels with full marks: congratulations on a perfect run, with no hints;
   - otherwise: congratulations, and a challenge to go back and get maximum points
-    everywhere. If a later retry completes the perfect run, the perfect-run screen
-    is shown once when you return to the menu.
+    everywhere, with a hint that a perfect run unlocks something harder. If a later
+    retry completes the perfect run, the perfect-run screen is shown once when you
+    return to the menu.
+  A jingle plays on arrival (one for a perfect run, another otherwise). Failing the
+  Review shows "SCORE HIGHER ON REVIEW TO FINISH THE GAME!".
+- **Hard mode:** the perfect-run screen has an UNLOCK HARD MODE panel on the right.
+  It switches the main menu to hard mode: the title reads "SIDE-CHANNEL ATTACK! -
+  HARD" in red, the lamp glows red, the padlock is locked again, and Levels 1-3 say
+  HARD. A HARD MODE / NORMAL MODE button next to NEW GAME switches between the two
+  menus; hard mode never touches normal progress, and it has its own music.
+  - Only the trace challenges of Levels 1-3 can be played. The Introduction, the
+    short responses and the Review are marked out in red.
+  - The device specs are seeded: S is 132-156 µs and M is 1.23-1.45 × S. They are
+    shown only on the menu (DEVICE SPECS, right), so note them down.
+  - Every hard level has a one-minute clock (ticking every second), one attempt,
+    no hints, no mission briefing, device specs or objective, 20% more noise and
+    crimson colours. Level 1 hides the run statistics and allows 5 batches of 20
+    runs; Levels 2 and 3 have no zoom; Level 3 acquires 10 traces at a time up to
+    60, always shows the latest single trace and can't clear the average.
+  - A wrong answer, running out of time (a sad trumpet plays) or leaving early
+    fails the level and reseeds hard mode: new S, M and keys. The menu shows the
+    new specs (the box flashes).
+  - Clearing all three hard levels puts a sparkling trophy on the menu table, in
+    both modes. After that, NEW GAME keeps every level open. The NEW GAME screen's
+    RESET COMPLETELY option erases everything, hard mode and trophy included.
 - **Sound:** the SOUND and MUSIC icons in the top-right of the main menu switch the
   effects and the background music on and off. Inside a level, press **Esc** to open
   the audio menu with the same two switches. Press Esc again (or RESUME) to close it.
@@ -168,8 +191,9 @@ automatically.
   and true/false pages get a red DEV: NEXT QUESTION button that steps through the
   whole question pool. While it is on, a DEV TOOLS button next to it opens a panel
   for setting the score of every part by hand (written to the save as real
-  results; 0 erases a part) and for jumping to the congratulations screen. It will
-  be removed later.
+  results; 0 erases a part) and for jumping to the congratulations screen. Its
+  UNLOCK HARD, CLEAR HARD (trophy) and RESET HARD buttons help test hard mode. It
+  will be removed later.
 - **Saving:** progress, scores and the seed are saved automatically.
 
 ### Command-line options
@@ -205,7 +229,8 @@ All code lives in `sidechannel_game/`:
 | `screen_level1.py` | Level 1 (timing attack): part A (lab) and part B (short response) |
 | `game_with_hints.py` | Level 1 simulation, hints and short-answer scoring |
 | `screen_power.py`, `power_rules.py` | Levels 2 and 3: parts A and B, and their text and hints |
-| `screen_congrats.py` | The congratulations screen after the Review (perfect run or challenge) |
+| `screen_congrats.py` | The congratulations screen after the Review (perfect run or challenge), and the way into hard mode |
+| `screen_hard.py` | Hard mode: the three trace challenges against the clock |
 | `dev_tools.py` | Developer mode only: set scores by hand, jump to the congratulations screen |
 | `config.py` | Tunable numbers: key, timing jitter, batch sizes, attempts, power-trace model |
 | `sim.py` | Power-trace model for Levels 2 and 3 |
@@ -250,4 +275,7 @@ the matching pattern in `question_pools.py`, and run `python selftest.py` again.
 ## Credits
 
 Background music: "Swing Jazz Study Session" by Alex Morgan. Sound effects are from
-royalty-free libraries; check each file's licence before publishing the game.
+royalty-free libraries; check each file's licence before publishing the game. The
+hard-mode music (`hard_music.mp3`), clock tick, sad trumpet and the two win jingles
+(`win_perfect.mp3`, `win_passed.mp3`) were added with hard mode; check their
+licences too.
