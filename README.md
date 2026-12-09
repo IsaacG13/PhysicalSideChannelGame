@@ -15,6 +15,10 @@ power it draws and execution time.
 
 Levels 1 - 3 involve trace based challenges that are followed up with short response questions to reinforce understanding and justify decisions.
 
+## Final presentation - 5 minute MP3
+
+Final presentation audio mp3: [ECE576-FinalPresentation-Gonzalez-Aghazadeh.mp3](presentation/ECE576-FinalPresentation-Gonzalez-Aghazadeh.mp3)
+
 ## Quick start
 
 You need **Python 3.9+** with **Tkinter**, plus the packages in
