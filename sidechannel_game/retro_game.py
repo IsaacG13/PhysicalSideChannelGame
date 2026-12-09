@@ -122,6 +122,13 @@ class App:
                 and not self.save.hard_active and self.save.all_perfect(real=True)):
             self.show_congrats()          # a retry just completed the perfect run
             return
+        if not self.save.hard_unlocked and self.save.all_perfect(real=True):
+            # A perfect game earns hard mode however the congratulations screen
+            # was left (or skipped): the menu then shows the HARD MODE toggle.
+            self.save.hard["unlocked"] = True
+            self.save.hard_seed
+            self.save.hard.setdefault("levels", {})
+            self.save.save()
         from screen_menu import MenuScreen
         self._swap(lambda parent: MenuScreen(parent, self))
         if message:
