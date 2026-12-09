@@ -81,6 +81,12 @@ def level_name(level_id):
     return names.get(level_id, level_id.upper())
 
 
+def fmt_points(x):
+    """7 -> "7", 7.5 -> "7.5" (Introduction questions are worth 2.5)."""
+    x = round(float(x), 2)
+    return str(int(x)) if x == int(x) else ("%.2f" % x).rstrip("0")
+
+
 def passed(score, max_score, level_id=None):
     """True if score is at least PASS_FRACTION of max_score (any points at all
     for a trace challenge)."""
@@ -221,10 +227,24 @@ class SaveData:
         In developer mode every level counts as complete (with full points)
         unless real=True, which looks only at what was actually played."""
         if level_id in SUBLEVELS:
-            return all(self.is_complete(sub, real) for sub, _ in SUBLEVELS[level_id])
+            if all(self.is_complete(sub, real) for sub, _ in SUBLEVELS[level_id]):
+                return True
+            return self.made_up(level_id, real)
         if bool(self.data["levels"].get(level_id, {}).get("completed")):
             return True
         return self.dev_mode and not real
+
+    def made_up(self, level_id, real=False):
+        """A level whose short response was failed, but whose trace challenge
+        was passed with enough points that the level total still reaches 70%
+        (e.g. 3 + 4 = 7 of 10). Such a level counts as passed."""
+        if level_id not in SUBLEVELS:
+            return False
+        (a, _), (b, _) = SUBLEVELS[level_id]
+        if not self.is_complete(a, real) or self.result(b, real) is None:
+            return False
+        total = self.result(level_id, real)
+        return total is not None and passed(total[0], total[1])
 
     def result(self, level_id, real=False):
         """(score, max_score) of the last scored attempt, or None if never
@@ -249,9 +269,10 @@ class SaveData:
         return self.is_complete(level_id, real) and res is not None and res[0] >= res[1]
 
     def is_closed(self, level_id):
-        """A level (or part) really completed with full marks can't be entered
-        again; its green check is final. The Introduction is the exception and
-        can always be replayed, and developer mode can enter anything."""
+        """A level (or part) really completed with full marks is final: it
+        opens READ-ONLY, so students can look back at their work but not change
+        it. The Introduction is the exception and can always be replayed, and
+        developer mode plays everything normally."""
         return (level_id != "intro" and not self.dev_mode
                 and self.is_perfect(level_id, real=True))
 
@@ -347,7 +368,7 @@ class SaveData:
             return PLACEHOLDER_SCORE
         res = self.result(level_id)
         if res is not None:
-            return "%s/%s" % res
+            return "%s/%s" % (fmt_points(res[0]), fmt_points(res[1]))
         if level_id in MAX_SCORES:
             return "0/%d" % MAX_SCORES[level_id]
         return PLACEHOLDER_SCORE

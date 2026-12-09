@@ -21,7 +21,7 @@ import tkinter as tk
 
 import audio
 import scene_art
-from progress import LEVELS, level_name
+from progress import LEVELS, fmt_points, level_name
 from retro import C, RetroButton, array_to_photo, panel, pixel_label, px
 
 MIN_W, MIN_H = scene_art.SCENE_W, scene_art.SCENE_H
@@ -76,13 +76,13 @@ class CongratsScreen(tk.Frame):
             full = self.save.is_perfect(lid, real=True)
             tk.Label(table, text=level_name(lid), bg=C["panel"], fg=C["text"],
                      font=F["small"], anchor="w").grid(row=row, column=0, sticky="w")
-            tk.Label(table, text="%d / %d" % res, bg=C["panel"],
+            tk.Label(table, text="%s / %s" % (fmt_points(res[0]), fmt_points(res[1])), bg=C["panel"],
                      fg=C["good"] if full else C["warn"], font=F["small"],
                      anchor="e").grid(row=row, column=1, sticky="e", padx=(px(30), 0))
         tk.Label(table, text="TOTAL", bg=C["panel"], fg=C["amber"],
                  font=F["label"], anchor="w").grid(row=len(LEVELS), column=0, sticky="w",
                                                    pady=(6, 0))
-        tk.Label(table, text="%d / %d" % (got, total), bg=C["panel"],
+        tk.Label(table, text="%s / %s" % (fmt_points(got), fmt_points(total)), bg=C["panel"],
                  fg=C["good"] if self.perfect else C["amber_hi"], font=F["label"],
                  anchor="e").grid(row=len(LEVELS), column=1, sticky="e", pady=(6, 0))
 

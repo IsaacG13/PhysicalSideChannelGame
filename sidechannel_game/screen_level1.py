@@ -75,8 +75,14 @@ class Level1Screen(tk.Frame):
         self.root = app.root
         self.part = part                           # "a" trace challenge, "b" short response
         self.sub_id = "level1" + part
-        self.practice = self.save.is_complete(self.sub_id, real=True)
-        self.sim = g.TimingSimulator(student_id=str(self.save.seed))
+        # REVIEW: a part completed with full marks opens read-only, as it was
+        # left (nothing can be changed or recorded). It is a practice run that
+        # also shows the finished attempt.
+        self.review = self.save.is_closed(self.sub_id)
+        self.practice = self.review or self.save.is_complete(self.sub_id, real=True)
+        rec = self.save.data["levels"].get("level1a", {})
+        seed = rec.get("seed", self.save.seed) if self.review else self.save.seed
+        self.sim = g.TimingSimulator(student_id=str(seed))
         self.new_seed = None
 
         # --- state of this visit --------------------------------------------
@@ -96,13 +102,12 @@ class Level1Screen(tk.Frame):
         self.tour = None
         self._modal_close = None
         self._hint_view = 0
-        rec = self.save.data["levels"].get("level1a", {})
-        if part == "b" or not self.practice:       # resume where the player left off
+        if part == "b" or not self.practice or self.review:   # resume / show the attempt
             self.attempt = int(rec.get("attempt", 0))
             self.bit_points = int(rec.get("score", rec.get("bit_points", 0)))
             self.bits_done = bool(rec.get("bits_done", False))
             self.guesses = [int(x) for x in rec.get("guesses", [])]
-        if part == "b":
+        if part == "b" or self.review:
             self.bits_done = True
             self.ones = int(rec.get("ones", self.sim.ones))   # the key 1A was played with
         else:
@@ -120,9 +125,12 @@ class Level1Screen(tk.Frame):
         self.help_btn = RetroButton(tools, "?  HOW TO PLAY", self.start_tour,
                                     kind="secondary", font=self.F["smallb"])
         self.help_btn.grid(row=0, column=1)
+        if self.review:
+            self.restart_btn.grid_remove()
         self.score_lbl = tk.Label(right, text="", bg=C["bg"], fg=C["text"], font=self.F["bodyb"])
         self.score_lbl.pack(anchor="e")
-        sub = "PRACTICE: SCORE NOT RECORDED" if self.practice else "SEED %s" % self.save.seed
+        sub = ("REVIEW: READ ONLY" if self.review else "PRACTICE: SCORE NOT RECORDED"
+               if self.practice else "SEED %s" % self.save.seed)
         tk.Label(right, text=sub, bg=C["bg"], fg=C["amber"] if self.practice else C["muted"],
                  font=self.F["label"]).pack(anchor="e")
 
@@ -169,7 +177,8 @@ class Level1Screen(tk.Frame):
         COL_W = px(COL_W_BASE)
         self._title("Count the 1 bits in the secret key")
         self.help_btn.grid()
-        self.restart_btn.grid()
+        if not self.review:
+            self.restart_btn.grid()
         self.score_lbl.config(text=self._score_text())
 
         body = tk.Frame(self.stage, bg=C["bg"])
@@ -576,6 +585,7 @@ class Level1Screen(tk.Frame):
             if solved:
                 self.save.mark_complete("level1a", attempt=self.attempt, bits_done=True,
                                         guesses=list(self.guesses), ones=self.sim.ones,
+                                        seed=self.save.seed,
                                         score=self.bit_points, max_score=BIT_MAX)
             else:                                  # all 3 wrong: new seed, replay 1A
                 self.new_seed = self.save.fail_level("level1a", 0, BIT_MAX)
@@ -587,7 +597,11 @@ class Level1Screen(tk.Frame):
             text = ("Full marks!" if self.bit_points == BIT_MAX else
                     "Solved on attempt %d. You can retry Level 1A from the main menu for "
                     "full points (that scrambles the seed)." % self.attempt)
-            text += "\n\nNext: Level 1B - explain your reasoning in writing."
+            if self.save.made_up("level1") and not self.practice:
+                text += ("\n\nLevel 1 is now complete: with your Level 1B points the "
+                         "level total is %s, enough to pass." % self.save.score_text("level1"))
+            else:
+                text += "\n\nNext: Level 1B - explain your reasoning in writing."
         else:
             body, close = self._modal("LEVEL 1A FAILED", "Trace challenge: 0 / %d points"
                                       % BIT_MAX, width=560)
@@ -647,7 +661,10 @@ class Level1Screen(tk.Frame):
             if not self.explain_btn.winfo_ismapped():
                 self.explain_btn.pack(fill="x", pady=(8, 0))
             self.hint_panel.outer.pack_forget()     # hints are only for the bit-count puzzle
-            if self.bit_points:
+            if self.review:
+                self.next_btn.config(text="< BACK TO MENU")
+                self.next_btn.command = self.app.show_menu
+            elif self.bit_points:
                 self.next_btn.config(text="CONTINUE: LEVEL 1B >")
                 self.next_btn.command = self.go_to_b
             else:
@@ -749,7 +766,7 @@ class Level1Screen(tk.Frame):
         """Part B: the question that was answered and a model answer to it
         (nothing about the trace challenge's answer)."""
         q = question_pools.answered(self.save, "level1", self.question)
-        body, close = self._modal("EXPLANATION", "A model answer")
+        body, close = self._modal("EXPLANATION", "A Model Answer")
         for text, color, fnt, pady in question_pools.model_answer_lines(q, C, self.F):
             tk.Label(body, text=text, bg=C["panel2"], fg=color, font=fnt, wraplength=px(590),
                      justify="left", anchor="w").pack(fill="x", pady=pady)
@@ -849,7 +866,11 @@ class Level1Screen(tk.Frame):
     def show_short_answer(self):
         self._clear()
         F = self.F
-        if self.question is None:                  # random pick, never the last one again
+        rec_b = self.save.data["levels"].get("level1b", {})
+        if self.review:                            # the question that was answered
+            self.q_index = int(rec_b.get("question", 0))
+            self.question = question_pools.POOLS["level1"][self.q_index]
+        elif self.question is None:                # random pick, never the last one again
             self.q_index, self.question = question_pools.pick(self.save, "level1")
         self._title("Explain your reasoning")
         self.help_btn.grid_remove()
@@ -887,10 +908,15 @@ class Level1Screen(tk.Frame):
             text="%d words" % len(self.answer.get("1.0", "end").split()), fg=C["muted"]))
         self.sa_result = tk.Frame(q, bg=C["panel"])
         self.sa_result.pack(fill="x", pady=(12, 0))
+        if self.review:                            # show the submitted answer, marked
+            self.answer.insert("1.0", rec_b.get("answer", "(Your answer was not saved.)"))
+            self.submit_answer(force=True)
+            self.wc.config(text="Your submitted answer (read only).")
+            self.sa_submit.pack_forget()
 
-    def submit_answer(self):
+    def submit_answer(self, force=False):
         text = self.answer.get("1.0", "end").strip()
-        if len(text.split()) < 12:
+        if len(text.split()) < 12 and not force:
             audio.play("wrong")
             self.wc.config(text="Please write at least a couple of full sentences.",
                            fg=C["warn"])
@@ -908,7 +934,8 @@ class Level1Screen(tk.Frame):
         question_pools.release(self.save, "level1")   # next time: a different question
         self.score_lbl.config(text=self._score_text())
         self.passed = progress.passed(self.sa_points, SA_MAX)
-        audio.play("correct" if self.passed else "wrong")
+        if not self.review:
+            audio.play("correct" if self.passed else "wrong")
         if not self.practice:                        # 1B is now scored
             if self.passed:
                 self.save.mark_complete("level1b", score=self.sa_points, max_score=SA_MAX,
@@ -935,10 +962,32 @@ class Level1Screen(tk.Frame):
                     font=F["btn"]).pack(side="right")
         RetroButton(row, "SEE FULL EXPLANATION", self.show_explanation, kind="secondary",
                     font=F["btn"]).pack(side="right", padx=(0, 10))
+        if self.sa_points < SA_MAX:              # not full marks: try again here
+            RetroButton(row, "TRY AGAIN", self.confirm_try_again, kind="blue",
+                        font=F["btn"]).pack(side="left")
 
     # =========================================================================
     # View 3: results
     # =========================================================================
+    def confirm_try_again(self):
+        """Short response without full marks: start it again right here, with a
+        different question (same as the menu's retry arrow)."""
+        body, close = self._modal("TRY AGAIN", "Retry this short response?", width=520)
+        tk.Label(body, text="This will erase your previous attempt. You will get a "
+                 "different question.", bg=C["panel2"], fg=C["text"], font=self.F["small"],
+                 wraplength=px(460), justify="left").pack(anchor="w", pady=(0, 14))
+        row = tk.Frame(body, bg=C["panel2"])
+        row.pack(fill="x")
+        RetroButton(row, "TRY AGAIN", lambda: (close(), self.try_again()),
+                    font=self.F["btn"]).pack(side="right")
+        RetroButton(row, "CANCEL", close, kind="secondary",
+                    font=self.F["btn"]).pack(side="right", padx=(0, 10))
+
+    def try_again(self):
+        if not self.practice:
+            self.save.retry("level1b")
+        self.app.open_level("level1b")
+
     def show_results(self):
         self._clear()
         F = self.F
@@ -976,10 +1025,20 @@ class Level1Screen(tk.Frame):
             tk.Label(inner, text=sub, bg=C["panel"], fg=sub_fg,
                      font=F["small"]).pack(anchor="w", padx=16, pady=(0, 12))
 
-        if not passed:
+        made_up = not passed and not self.practice and self.save.made_up("level1")
+        if made_up:
+            ok = panel(wrap, "Level 1 passed", F, fill="x", pady=(16, 0), accent="good")
+            tk.Label(ok, text="Level 1B is below %d of %d on its own, but your Level 1A "
+                     "points make up the difference: the level total of %s is enough to "
+                     "pass. You can still try Level 1B again for more points."
+                     % (need, SA_MAX, self.save.score_text("level1")), bg=C["panel"],
+                     fg=C["text"], font=F["body"], justify="left",
+                     wraplength=px(1060)).pack(anchor="w")
+        elif not passed:
             fail = panel(wrap, "Level 1B failed", F, fill="x", pady=(16, 0), accent="bad")
-            note = ("You need at least %d of %d points to pass. Try Level 1B again from "
-                    "the menu - you will get a different question." % (need, SA_MAX))
+            note = ("You need at least %d of %d points to pass - or a level total of at "
+                    "least 7 of 10, so more points in Level 1A also help. Press TRY AGAIN "
+                    "for a different question." % (need, SA_MAX))
             if self.practice:
                 note += " (Practice run: your record was not changed.)"
             tk.Label(fail, text=note, bg=C["panel"], fg=C["text"], font=F["body"],
@@ -1010,7 +1069,7 @@ class Level1Screen(tk.Frame):
         btns.pack(fill="x", pady=(16, 0))
         if self.practice:
             back = lambda: self.app.show_menu()
-        elif passed:
+        elif passed or made_up:
             back = lambda: self.app.show_menu(
                 message="LEVEL 2 UNLOCKED!" if self.save.is_complete("level1")
                 else "LEVEL 1B PASSED!")
@@ -1020,6 +1079,9 @@ class Level1Screen(tk.Frame):
         RetroButton(btns, "BACK TO MENU", back, font=F["btn"]).pack(side="right")
         RetroButton(btns, "SEE FULL EXPLANATION", self.show_explanation, kind="secondary",
                     font=F["btn"]).pack(side="right", padx=(0, 10))
+        if self.sa_points < SA_MAX:              # not full marks: try again here
+            RetroButton(btns, "TRY AGAIN", self.confirm_try_again, kind="blue",
+                        font=F["btn"]).pack(side="left")
 
     def destroy(self):
         self.end_tour()
