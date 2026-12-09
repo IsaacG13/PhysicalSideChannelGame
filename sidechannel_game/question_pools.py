@@ -103,8 +103,7 @@ LEVEL1 = [
     {   # 3: the arithmetic
         "question": ("A leakage model links what a chip works on to what you can "
                      "measure. What is the leakage model for the lock's run time? What "
-                     "formula did you use to calculate execution time? What did you "
-                     "subtract from the mean time and how did this value help you find "
+                     "did you subtract from the mean time and how did this value help you find "
                      "the number of 1 bits?"),
         "rubric": [
             ("R1", ("mult|hw", "one"),
@@ -124,7 +123,7 @@ LEVEL1 = [
         "question": ("Two different keys both have six 1 bits, but in different "
                      "positions. In a few full sentences: using the lock's timing leakage "
                      "model, could the timing attack tell these keys apart? Explain why "
-                     "or why not. What do these two keys do the exact same?"),
+                     "or why not. What do these two keys have in common?"),
         "rubric": [
             ("R1", ("time", "same"),
              "No: both keys take the same time on average.",
@@ -350,7 +349,7 @@ EXPLANATIONS = {
              "takes the same time."),
         ],
         [   # question 2
-            ("Each run's time is pushed up or down by random jitter of about ±1 "
+            ("Each run's time is pushed up or down by random jitter of more than one "
              "multiply, so a single run can't be trusted: it can easily be off by a "
              "whole 1 bit."),
             ("The jitter is random, so when you average many runs the ones that came "
@@ -407,8 +406,8 @@ EXPLANATIONS = {
             ("The game uses the Hamming weight leakage model: a block's height is the "
              "supply current, which follows the Hamming weight (the number of 1 bits)"
              " of the 32-bit data word the chip is working on at that moment."),
-            ("That data changes all the time and has nothing to do with the key bit, "
-             "so a tall block does not mean a 1 bit, and a short block does not mean "
+            ("That data changes all the time and doesn't directly show the current "
+             "key bit, so a tall block does not mean a 1 bit, and a short block does not mean "
              "a 0."),
             ("The key is read from the LENGTH of each segment instead: a 1 bit adds a"
              " multiply, which makes its segment longer than a square on its own."),

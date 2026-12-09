@@ -25,7 +25,6 @@ Notes
     hamming, trace, models, challenges) OR the path of your own picture, e.g. "assets/my_figure.png"
     (PNG or GIF, roughly 560 x 340 pixels works best). Put the file in a folder
     called assets next to the game files.
-  * Everything here is SAMPLE TEXT adapted from the first prototype.
 """
 
 PAGES = [
@@ -67,10 +66,10 @@ PAGES = [
             {"statement": "A side channel is an unintended signal, such as time or power, "
                           "that a device gives off while it works.",
              "answer": True,
-             "explanation": "A side channel is a vulnerability caused by the physical "
-                            "activity of a device.",
-             "explanation_wrong": "Time and power are physical vulnerabilities that are "
-                                  "measurable as a device works."},
+             "explanation": "A side channel is an unintended signal, caused by the "
+                            "physical activity of a device, that can leak secrets.",
+             "explanation_wrong": "Time and power are physical signals that can be "
+                                  "measured as a device works."},
             {"statement": "A side-channel attacker needs to see the key or the program "
                           "code to recover the key.",
              "answer": False,
@@ -91,10 +90,10 @@ PAGES = [
     {
         "title": "THE TARGET: A SMART LOCK",
         "text": [
-            "The smart lock transfers its key using **modular exponentiation**. It scans "
-            "its secret 16-bit key one bit at a time, from the top bit down.",
-            "Every bit is **squared** (S). If the bit is a 1 it is also **multiplied** "
-            "(M). A 0 bit is just S, a 1 bit is S followed by M.",
+            "The smart lock uses its secret 16-bit key in **modular exponentiation**. "
+            "It scans the key one bit at a time, from the top bit down.",
+            "For every key bit it **squares** (S) its running result; if the bit is a 1 "
+            "it also **multiplies** (M). A 0 bit is just S, a 1 bit is S followed by M.",
             "The work performed by the chip depends on the bits of the key. A 1 bit "
             "costs extra time, which means a key with more 1 bits takes longer to run.",
             "The challenges in this game are all seeded, meaning the secret key is "
@@ -128,7 +127,7 @@ PAGES = [
             "A **leakage model** is the attacker's rule for how the data inside a chip "
             "turns into something measurable. It answers the question: if the chip is "
             "working on value X, what should the measurement look like?",
-            "Leakage models are a byproduct of how chips are built. Every bit is stored "
+            "Leakage is a byproduct of how chips are built. Every bit is stored "
             "as a voltage, and storing or changing a 1 means charging a tiny capacitor, "
             "which pulls current from the supply. The more 1 bits, or bits that change, "
             "the more current is drawn.",
@@ -142,14 +141,14 @@ PAGES = [
     {
         "title": "THE LEAKAGE MODEL IN THIS GAME",
         "text": [
-            "This game uses the **Hamming weight** model as our assumption. Every "
+            "This game assumes the **Hamming weight** model. Every "
             "operation draws supply current. You will be shown various graphs in this "
             "game. For rectangular graphs the height of a block is proportional to the "
             "number of 1 bits in the 32-bit word being processed.",
             "Random 32-bit words have an average Hamming weight of 16, so a typical "
             "block is about 16 units tall, and the height jumps around with the data.",
             "A model also tells you what does NOT leak. The height depends on the "
-            "overall number of 1 bits, not the key bit being sampled. So you will read "
+            "overall number of 1 bits, not the key bit being processed. So you will read "
             "the key from something else: the length of each block on the "
             "oscilloscope-style plot.",
         ],
@@ -188,8 +187,12 @@ PAGES = [
             "of a power trace. A long block (S then M) means a 1 bit. A short block "
             "(S alone) means a 0 bit.",
             "**Signal-to-noise ratio (SNR)** compares the size of the useful signal "
-            "with the size of the noise. With a high SNR the pattern is easy to read. "
-            "With a low SNR it is buried, and you need extra tricks to dig it out.",
+            "with the size of the noise (signal size ÷ noise size). With a high SNR the "
+            "pattern is easy to read. With a low SNR it is buried, and you need extra "
+            "tricks to dig it out.",
+            "The main trick is **averaging**: averaging N traces shrinks random noise by "
+            "about √N while the repeating signal stays, so the SNR grows by √N. Four "
+            "times the traces doubles the SNR.",
         ],
         "figure": "challenges",
     },

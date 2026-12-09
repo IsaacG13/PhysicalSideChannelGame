@@ -98,9 +98,9 @@ LEVELS = {
         "kicker": "LEVEL 3  -  SIGNAL-TO-NOISE RATIO",
         "lab_title": "Average the Noise Away",
         "brief": (
-            "To provide a more real-life accurate sample, noise has been introduced to "
+            "To make the measurement more realistic, noise has been added to "
             "the probe: one trace is buried in noise as large as the signal. The lock "
-            "repeats itself exactly, the noise doesn't."),
+            "repeats itself exactly; the noise doesn't."),
         "objective": "read the lock's 16 key bits from your average. 3 attempts.",
         "question": ("In a few full sentences: why does averaging many traces let you "
                      "read the key, and what does the signal-to-noise ratio (SNR) of a "

@@ -408,7 +408,7 @@ class Level1Screen(TourMixin, tk.Frame):
              "Each dot is one run. Random jitter makes the dots scatter, so one run "
              "isn't enough. The white line is the running mean: it settles down as you "
              "add runs. The yellow line in the histogram marks the mean. The KEY button "
-             "in the corner hides or shows the batch colour key."),
+             "in the corner hides or shows the batch color key."),
             (self.t_stats, "The numbers",
              "The exact mean time is here. The standard error tells you how much the "
              "mean could still move. Smaller is better."),

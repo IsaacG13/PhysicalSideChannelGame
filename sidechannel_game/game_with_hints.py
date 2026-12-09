@@ -153,7 +153,7 @@ SA_MAX_POINTS = sum(RUBRIC_POINTS.values())
 HINTS = [
     "Every run does exactly 16 squares, no matter what the key is. The only thing "
     "that changes the run time is how many multiplies happen.",
-    "Don't trust a single run: jitter moves it by about one multiply. Use the MEAN "
+    "Don't trust a single run: jitter moves it by more than one multiply. Use the MEAN "
     "time, and add batches until the running mean stops moving.",
     "Take the mean time, subtract the time of the 16 squares, then divide what is "
     "left by the time of one multiply. Round to the nearest whole number.",
