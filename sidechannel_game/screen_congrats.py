@@ -25,7 +25,7 @@ import tkinter as tk
 import audio
 import scene_art
 from progress import LEVELS, fmt_points, level_name
-from retro import C, RetroButton, array_to_photo, panel, pixel_label, px
+from retro import C, RetroButton, array_to_photo, panel, pixel_label, px, rgb
 
 MIN_W, MIN_H = scene_art.SCENE_W, scene_art.SCENE_H
 
@@ -54,6 +54,13 @@ HARD_TEXT = (
     "be returned to from the main menu."
 )
 
+TROPHY_TEXT = (
+    "Three hard levels against the clock, with one attempt each and no hints: "
+    "you have proved your knowledge of timing, simple power analysis and SNR.\n\n"
+    "This trophy is yours. With it you can now manually reseed from the main menu "
+    "without losing your progress, or reset it all to try again."
+)
+
 CONFETTI = [(255, 196, 64), (90, 255, 120), (80, 200, 255), (255, 110, 160), (245, 240, 220)]
 FRAME_MS = 90
 
@@ -70,6 +77,7 @@ class CongratsScreen(tk.Frame):
         self.image_id = self.canvas.create_image(0, 0, anchor="nw")
         self.photo, self.zoom, self.size = None, 3, (MIN_W, MIN_H)
         self.tick, self.flakes, self._job = 0, [], None
+        self.table_trophy = self.save.has_trophy
 
         self.form = tk.Frame(self.canvas, bg=C["bg"])
         body = panel(self.form, None, F, fill="both", expand=True)
@@ -146,7 +154,7 @@ class CongratsScreen(tk.Frame):
         w, h = self.size
         led = (self.tick // 6) % 2 == 0                         # LED blinks green
         buf = scene_art.build_backdrop(w, h, led_on=led, unlocked=True,
-                                       trophy=self.save.has_trophy, frame=self.tick // 3)
+                                       trophy=self.table_trophy, frame=self.tick // 3)
         for x, y, _, color in self.flakes:
             xi, yi = int(x), int(y)
             if 0 <= xi < w - 1 and 0 <= yi < h - 1:
@@ -179,3 +187,69 @@ class CongratsScreen(tk.Frame):
             except tk.TclError:
                 pass
         super().destroy()
+
+
+def trophy_photo(zoom, bg="panel"):
+    """The menu's pixel trophy (scene_art.TROPHY), enlarged, on a `bg` background."""
+    import numpy as np
+    rows = scene_art.TROPHY
+    arr = np.zeros((len(rows), len(rows[0]), 3), dtype=np.uint8)
+    arr[:, :] = rgb(bg)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in scene_art.TROPHY_PALETTE:
+                arr[y, x] = scene_art.TROPHY_PALETTE[ch]
+    return array_to_photo(arr, zoom)
+
+
+class TrophyScreen(CongratsScreen):
+    """Shown once, after the last hard level is cleared (and from Dev Tools):
+    hands over the trophy. Its only button, TAKE THE TROPHY, goes to the menu,
+    where the trophy then sits on the table."""
+
+    def __init__(self, master, app):
+        tk.Frame.__init__(self, master, bg=C["bg"])
+        self.app, self.save, F = app, app.save, app.fonts
+        self.perfect = True                       # full confetti
+        self.canvas = tk.Canvas(self, bg=C["bg"], highlightthickness=0, bd=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.image_id = self.canvas.create_image(0, 0, anchor="nw")
+        self.photo, self.zoom, self.size = None, 3, (MIN_W, MIN_H)
+        self.tick, self.flakes, self._job = 0, [], None
+        self.table_trophy = False                 # it is in your hands, not on the table
+        self.hard_id = None
+
+        self.form = tk.Frame(self.canvas, bg=C["bg"])
+        body = panel(self.form, None, F, fill="both", expand=True)
+        body.outer.config(bg=C["amber"])
+        pixel_label(body, "HARD MODE CLEARED!", zoom=4, color="amber", bg="panel",
+                    shadow=None).pack(anchor="w")
+        tk.Label(body, text="TROPHY EARNED", bg=C["panel"], fg=C["amber_hi"],
+                 font=F["label"]).pack(anchor="w", pady=(6, 0))
+        row = tk.Frame(body, bg=C["panel"])
+        row.pack(anchor="w", fill="x", pady=(14, 6))
+        self.trophy_img = trophy_photo(max(4, int(round(px(8)))))
+        tk.Label(row, image=self.trophy_img, bg=C["panel"], bd=0).pack(
+            side="left", anchor="n", padx=(px(10), px(30)))
+        tk.Label(row, text=TROPHY_TEXT, bg=C["panel"], fg=C["text"], font=F["body"],
+                 justify="left", wraplength=px(470)).pack(side="left", anchor="n")
+        RetroButton(body, "TAKE THE TROPHY", self.take, kind="primary",
+                    font=F["btn"]).pack(anchor="e", pady=(16, 0))
+
+        self.win_id = self.canvas.create_window(0, 0, window=self.form, anchor="center")
+        self.canvas.bind("<Configure>", self._on_resize)
+        audio.play("win_perfect")                 # both victory tunes at once
+        audio.play("win_passed")
+        self._job = self.after(FRAME_MS, self._animate)
+
+    def _on_resize(self, event):
+        super()._on_resize(event)
+        self.canvas.coords(self.win_id, event.width // 2, event.height // 2)
+
+    def take(self):
+        self.save.data["flags"].pop("trophy_pending", None)
+        self.save.save()
+        self.app.show_menu()
+
+    def on_escape(self):
+        """No way out but taking the trophy."""
