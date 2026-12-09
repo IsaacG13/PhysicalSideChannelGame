@@ -37,7 +37,7 @@ PERFECT_TEXT = (
 )
 PASSED_TEXT = (
     "You passed every level and the lock is open!\n\n"
-    "CHALLENGE: score perfect on every level. On the menu, "
+    "CHALLENGE: Score perfect on every level. On the menu, "
     "parts without full marks have a red retry arrow next to their name.\n\n"
     "Rumor has it that a perfected save unlocks a special challenge..."
 )

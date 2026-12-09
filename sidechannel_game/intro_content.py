@@ -67,12 +67,16 @@ PAGES = [
             {"statement": "A side channel is an unintended signal, such as time or power, "
                           "that a device gives off while it works.",
              "answer": True,
-             "explanation": "Time, power draw and radio emissions are all side channels."},
+             "explanation": "A side channel is a vulnerability caused by the physical "
+                            "activity of a device.",
+             "explanation_wrong": "Time and power are physical vulnerabilities that are "
+                                  "measurable as a device works."},
             {"statement": "A side-channel attacker needs to see the key or the program "
                           "code to recover the key.",
              "answer": False,
-             "explanation": "Measurements are enough: the attacker only watches time, "
-                            "power or emissions."},
+             "explanation": "Measurements of side channels can leak secret information.",
+             "explanation_wrong": "Measurements are enough: the attacker only watches time, "
+                                  "power or emissions."},
             {"statement": "A measurement leaks only if it depends on the secret.",
              "answer": True,
              "explanation": "If the measurement looks the same for every key, there is "
