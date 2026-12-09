@@ -1,7 +1,7 @@
 """
 screen_level1.py -- Level 1: Timing attack, in the retro style.
 
-The game logic is NOT in this file. It is reused from game_with_hints.py:
+The game logic is NOT in this file. It is reused from timing_rules.py:
     TimingSimulator   the lock's timing model (key, jitter, batches of runs)
     score_short_answer  the rubric check for the written explanation
     HINTS / points_for_attempt / MIN_RUNS / ...   the rules and constants
@@ -14,7 +14,7 @@ The level has two parts, played and scored separately (progress.SUBLEVELS):
 Solving 1A (on any attempt) moves straight on to 1B. A part that was not
 done perfectly can be retried from the main menu's level pop-up.
 
-Lab rules (numbers live in game_with_hints.py):
+Lab rules (numbers live in timing_rules.py):
   * at most MAX_BATCHES batches of runs; the plot's colour key (legend) can be
     hidden / shown with the KEY button above the plot
   * a wrong number can't be submitted twice: repeating it is refused and does
@@ -57,7 +57,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 
 import audio
-import game_with_hints as g
+import timing_rules as g
 import progress
 import question_pools
 import retro

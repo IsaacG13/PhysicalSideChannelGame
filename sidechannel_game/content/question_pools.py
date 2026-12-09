@@ -25,7 +25,7 @@ it checks that each question has a full-marks sample answer in SAMPLES.
 
 import re
 
-import game_with_hints as g
+import timing_rules as g
 import power_rules
 
 # --------------------------------------------------------------- patterns

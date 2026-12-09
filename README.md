@@ -261,7 +261,7 @@ PhysicalSideChannelGame/
 
 | File | What it does |
 |---|---|
-| `game_with_hints.py` | Level 1 timing simulation, hints and short-answer grading |
+| `timing_rules.py` | Level 1 timing simulation, hints and short-answer grading |
 | `sim.py` | Power-trace model for Levels 2 and 3 |
 | `progress.py` | Save file, scores, pass mark, unlocking, hard mode |
 | `audio.py` | Sound effects and music |

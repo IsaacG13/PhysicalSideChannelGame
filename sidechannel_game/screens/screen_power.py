@@ -34,7 +34,7 @@ from matplotlib.figure import Figure
 
 import audio
 import config as cfg
-import game_with_hints as g
+import timing_rules as g
 import power_rules
 import question_pools
 import progress
@@ -367,7 +367,7 @@ class PowerLevelScreen(TourMixin, tk.Frame):
 
     def _trace_us(self):
         """Length of the trace on screen, in µs."""
-        n = len(self.target._clean[False])
+        n = self.target.trace_length
         return (n - 1) * SAMPLE_US
 
     def _span(self):
@@ -565,7 +565,7 @@ class PowerLevelScreen(TourMixin, tk.Frame):
         else:
             title = "ONE POWER TRACE"
         style_axes(ax, title, "time (µs)", "supply current")
-        n = len(self.target._clean[False])
+        n = self.target.trace_length
         x = np.arange(n) * SAMPLE_US
         if self.NOISY:
             if not st["count"]:

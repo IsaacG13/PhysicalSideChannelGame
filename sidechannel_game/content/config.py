@@ -2,7 +2,7 @@
 config.py -- the tunable numbers of the simulated smart lock.
 
 Change a value, relaunch (python retro_game.py), and the game follows:
-  * Level 1 (game_with_hints.py -> screen_level1.py) reads the key and timing
+  * Level 1 (timing_rules.py -> screen_level1.py) reads the key and timing
     numbers below.
   * sim.py (the power-trace model for Levels 2 and 3, not playable yet) reads
     the power-trace numbers.
