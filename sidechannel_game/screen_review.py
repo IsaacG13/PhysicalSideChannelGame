@@ -15,7 +15,7 @@ from screen_intro import IntroScreen
 
 class ReviewScreen(IntroScreen):
     LEVEL_ID = "review"
-    KICKER, SUBTITLE = "REVIEW", "Final check"
+    KICKER, SUBTITLE = "REVIEW", "Final Check"
 
     def content(self):
         return review_content.PAGES

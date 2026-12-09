@@ -225,6 +225,60 @@ def fig_trace(c, F):
     plot(206, noisy, C["amber"], "LOW SNR: THE PATTERN IS BURIED IN NOISE")
 
 
+def fig_models(c, F):
+    """The two leakage models side by side: Hamming weight counts the 1 bits
+    of a value, Hamming distance counts the bits that flip between two
+    values; either count predicts how much power the chip draws."""
+    size, gap = 24, 4
+
+    def bits_row(x, y, bits, colors):
+        for k, (b, col) in enumerate(zip(bits, colors)):
+            x0 = x + k * (size + gap)
+            _rect(c, x0, y, x0 + size, y + size, col if b == "1" else C["inset"],
+                  col, 2)
+            c.create_text(x0 + size // 2, y + size // 2, text=b,
+                          fill="#1a1000" if b == "1" else C["muted"], font=_fonts(F, 11))
+
+    def bar(cx, count, color, label):
+        base, per = 300, 13
+        _rect(c, cx - 30, base - count * per, cx + 30, base, color)
+        c.create_text(cx, base - count * per - 14, text=str(count), fill=C["text"],
+                      font=_fonts(F, 14))
+        c.create_line(cx - 60, base, cx + 60, base, fill=C["border_hi"], width=3)
+        c.create_text(cx, base + 16, text=label, fill=C["muted"], font=_fonts(F, 9))
+
+    row_w = 8 * size + 7 * gap
+    # left: Hamming weight
+    lx = 24
+    c.create_text(lx, 22, text="HAMMING WEIGHT", anchor="w", fill=C["amber"],
+                  font=_fonts(F, 12))
+    c.create_text(lx, 42, text="count the 1 bits in the value", anchor="w",
+                  fill=C["muted"], font=_fonts(F, 9, False))
+    value = "10110110"
+    c.create_text(lx, 64, text="VALUE X", anchor="w", fill=C["muted"], font=_fonts(F, 9))
+    bits_row(lx, 74, value, [C["amber"]] * 8)
+    _arrow(c, lx + row_w // 2, 108, lx + row_w // 2, 150, C["muted"], 3)
+    bar(lx + row_w // 2, value.count("1"), C["amber"], "PREDICTED POWER")
+    # right: Hamming distance
+    rx = FIG_W - 24 - row_w
+    c.create_text(rx, 22, text="HAMMING DISTANCE", anchor="w", fill=C["cyan"],
+                  font=_fonts(F, 12))
+    c.create_text(rx, 42, text="count the bits that flip", anchor="w",
+                  fill=C["muted"], font=_fonts(F, 9, False))
+    old, new = "11000110", "10010111"
+    flips = [o != n for o, n in zip(old, new)]
+    c.create_text(rx, 64, text="OLD", anchor="w", fill=C["muted"], font=_fonts(F, 9))
+    bits_row(rx, 74, old, [C["dim"]] * 8)
+    c.create_text(rx, 112, text="NEW", anchor="w", fill=C["muted"], font=_fonts(F, 9))
+    bits_row(rx, 122, new, [C["dim"]] * 8)
+    for k, f in enumerate(flips):                     # mark each flipped bit
+        if f:
+            x0 = rx + k * (size + gap)
+            _rect(c, x0 - 2, 72, x0 + size + 2, 148, "", C["cyan"], 2)
+    _arrow(c, rx + row_w // 2, 154, rx + row_w // 2, 176, C["muted"], 3)
+    bar(rx + row_w // 2, sum(flips), C["cyan"], "PREDICTED POWER")
+
+
 def fig_challenges(c, F):
     """The three challenges side by side: timing (total run time), SPA (the
     shape of one clean trace) and SNR (the same trace buried in noise)."""
@@ -275,6 +329,30 @@ def fig_challenges(c, F):
     plot(236, noisy, C["amber"], "3. SNR: THE SAME TRACE BURIED IN NOISE")
 
 
+def _balanced_wrap(text, fnt, base, widest):
+    """A wrap width for `text` in `fnt`, at least `base` pixels, widened (up to
+    `widest`) until no line is left holding a single word."""
+    import tkinter.font as tkfont
+    f = tkfont.Font(font=fnt)
+    words = text.split()
+
+    def lines(width):
+        out, cur = [], []
+        for w in words:
+            trial = " ".join(cur + [w])
+            if cur and f.measure(trial) > width:
+                out.append(cur)
+                cur = [w]
+            else:
+                cur.append(w)
+        return out + [cur]
+
+    width = base
+    while width < widest and len(words) > 1 and any(len(l) == 1 for l in lines(width)):
+        width += px(10)
+    return width
+
+
 # Names usable as "figure" in intro_content.py
 FIGURES = {
     "padlock": fig_padlock,
@@ -283,6 +361,7 @@ FIGURES = {
     "hamming": fig_hamming,
     "trace": fig_trace,
     "challenges": fig_challenges,
+    "models": fig_models,
 }
 
 
@@ -425,22 +504,26 @@ class IntroScreen(tk.Frame):
 
     def _render_tf(self, page):
         tf = self.tf[self.index]
-        box = panel(self.body, page["title"], self.F, expand=True, ipadx=px(40), ipady=px(20))
+        box = panel(self.body, page["title"], self.F, expand=True, ipadx=px(60), ipady=px(34))
         tk.Label(box, text="TRUE OR FALSE?", bg=C["panel"], fg=C["cyan"],
-                 font=self.F["label"]).pack(pady=(6, 10))
-        tk.Label(box, text=tf["statement"], bg=C["panel"], fg=C["text"], font=self.F["h1"],
-                 wraplength=px(640), justify="center").pack(pady=(0, 24))
+                 font=font(26, True)).pack(pady=(4, 18))
+        statement_font = font(20, True)
+        wrap = _balanced_wrap(tf["statement"], statement_font, px(720), px(980))
+        tk.Label(box, text=tf["statement"], bg=C["panel"], fg=C["text"], font=statement_font,
+                 wraplength=wrap, justify="center").pack(pady=(0, 30))
         row = tk.Frame(box, bg=C["panel"])
         row.pack()
-        self.true_btn = RetroButton(row, "TRUE", lambda: self._answer(True), kind="good", sound=None,
-                                    font=self.F["h2"])
-        self.true_btn.pack(side="left", padx=12)
-        self.false_btn = RetroButton(row, "FALSE", lambda: self._answer(False), kind="bad", sound=None,
-                                     font=self.F["h2"])
-        self.false_btn.pack(side="left", padx=12)
-        self.feedback = tk.Label(box, text="", bg=C["panel"], font=self.F["bodyb"],
-                                 wraplength=px(640), justify="center")
-        self.feedback.pack(pady=(24, 6))
+        self.true_btn = RetroButton(row, "TRUE", lambda: self._answer(True), kind="good",
+                                    sound=None, font=font(20, True), width=7)
+        self.true_btn.pack(side="left", padx=18)
+        self.false_btn = RetroButton(row, "FALSE", lambda: self._answer(False), kind="bad",
+                                     sound=None, font=font(20, True), width=7)
+        self.false_btn.pack(side="left", padx=18)
+        for b in (self.true_btn, self.false_btn):
+            b.config(pady=14)
+        self.feedback = tk.Label(box, text="", bg=C["panel"], font=font(14, True),
+                                 wraplength=wrap, justify="center")
+        self.feedback.pack(pady=(30, 6))
         if self.index in self.tf_results:                # already answered (came back)
             self._show_feedback(self.tf_results[self.index])
         if self.save.dev_mode and not self.review:       # developer mode: browse the pool

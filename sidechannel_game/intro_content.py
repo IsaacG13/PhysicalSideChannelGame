@@ -22,7 +22,7 @@ Notes
   * Wrap a phrase in **double asterisks** to highlight it as a key term.
   * "figure" is optional. It can be the name of a built-in drawing (see
     FIGURES at the bottom of screen_intro.py: padlock, leak, square_multiply,
-    hamming, trace) OR the path of your own picture, e.g. "assets/my_figure.png"
+    hamming, trace, models, challenges) OR the path of your own picture, e.g. "assets/my_figure.png"
     (PNG or GIF, roughly 560 x 340 pixels works best). Put the file in a folder
     called assets next to the game files.
   * Everything here is SAMPLE TEXT adapted from the first prototype.
@@ -133,7 +133,7 @@ PAGES = [
             "of 1 bits in a value) and the **Hamming distance** model (power follows the "
             "number of bits that flip when one value replaces another).",
         ],
-        "figure": "leak",
+        "figure": "models",
     },
     {
         "title": "THE LEAKAGE MODEL IN THIS GAME",
@@ -176,8 +176,8 @@ PAGES = [
     {
         "title": "TIMING, SPA AND SNR",
         "text": [
-            "This game involves three analysis challenges: one on timing, one on SPA, "
-            "and one on SNR.",
+            "This game involves three analysis challenges: one on timing analysis, one "
+            "on SPA, and one on SNR.",
             "**Timing analysis** reads the secret from how long the chip takes. Every 1 "
             "bit adds a multiply, so a longer run means more 1 bits in the key.",
             "**Simple power analysis (SPA)** reads the secret directly from the shape "
