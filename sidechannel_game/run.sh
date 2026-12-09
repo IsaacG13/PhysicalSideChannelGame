@@ -6,4 +6,4 @@ if [ ! -x .venv/bin/python ]; then
     echo "No virtual environment yet. Run ./setup_venv.sh first." >&2
     exit 1
 fi
-exec .venv/bin/python retro_game.py "$@"
+exec .venv/bin/python 576_PhysicalSideChannelAttackGame.py "$@"

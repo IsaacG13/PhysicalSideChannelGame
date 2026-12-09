@@ -21,7 +21,7 @@ You need **Python 3.9+** with **Tkinter**, plus the packages in
 ```bash
 cd sidechannel_game
 python -m pip install -r requirements.txt
-python retro_game.py
+python 576_PhysicalSideChannelAttackGame.py
 ```
 
 On macOS and Linux use `python3` instead of `python`.
@@ -69,7 +69,7 @@ happen.
    ./run.sh
    ```
 
-   `run.sh` takes the same options as `retro_game.py`, for example `./run.sh --new`.
+   `run.sh` takes the same options as `576_PhysicalSideChannelAttackGame.py`, for example `./run.sh --new`.
 
 To do the same by hand:
 
@@ -78,7 +78,7 @@ cd sidechannel_game
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python retro_game.py
+python 576_PhysicalSideChannelAttackGame.py
 ```
 
 After `source .venv/bin/activate`, `python` and `pip` use the environment until
@@ -222,7 +222,7 @@ Delete the file to reset everything.
 PhysicalSideChannelGame/
 ├── README.md
 └── sidechannel_game/
-    ├── retro_game.py        START HERE: python retro_game.py
+    ├── 576_PhysicalSideChannelAttackGame.py   START HERE
     ├── requirements.txt     NumPy, Matplotlib, pygame
     ├── setup_venv.sh        Linux / macOS: create the virtual environment
     ├── run.sh               ... and start the game with it
@@ -267,7 +267,7 @@ PhysicalSideChannelGame/
 | `audio.py` | Sound effects and music |
 | `retro.py`, `pixelfont.py`, `scene_art.py` | Colours, fonts, widgets and pixel art |
 
-`retro_game.py` adds the three code folders to Python's import path, so the files
+`576_PhysicalSideChannelAttackGame.py` adds the three code folders to Python's import path, so the files
 import each other by name as before.
 
 ### Tuning the difficulty

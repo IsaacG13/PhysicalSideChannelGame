@@ -667,7 +667,7 @@ class Level1Screen(TourMixin, tk.Frame):
                 shade.destroy()
             except tk.TclError:
                 pass
-        self._modal_close = close            # ESC closes it (see retro_game.App)
+        self._modal_close = close            # ESC closes it (see App (576_PhysicalSideChannelAttackGame.py))
         return body, close
 
     def show_model_answer(self):

@@ -7,7 +7,7 @@ small card with the MUSIC and SOUND FX toggles and a RESUME button. ESC (or
 RESUME) closes it again. The toggles are the same pixel icons (and the same
 settings) as the two in the top-right corner of the main menu.
 
-retro_game.App owns the ESC key: it closes this menu if it is open, otherwise
+App (576_PhysicalSideChannelAttackGame.py) owns the ESC key: it closes this menu if it is open, otherwise
 closes a level's pop-up if one is showing, otherwise opens this menu.
 """
 

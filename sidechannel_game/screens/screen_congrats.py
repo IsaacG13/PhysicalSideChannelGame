@@ -7,7 +7,7 @@ been passed, instead of going straight back to the menu.
   * Every level passed, but not all with full marks: congratulations, plus a
     challenge to go back and get maximum points everywhere.
 
-It is also shown once (from retro_game.App.show_menu) when a later retry is
+It is also shown once (from App.show_menu in 576_PhysicalSideChannelAttackGame.py) when a later retry is
 what completes the perfect run.
 
 The backdrop is the menu's room with the padlock open and the LED blinking

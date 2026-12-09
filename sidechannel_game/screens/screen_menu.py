@@ -497,7 +497,7 @@ class MenuScreen(tk.Frame):
             self.render()
 
     def on_escape(self):
-        """ESC on the menu closes the level pop-up (called by retro_game.App)."""
+        """ESC on the menu closes the level pop-up (called by App (576_PhysicalSideChannelAttackGame.py))."""
         if self.popup is not None:
             audio.play("click")
             self.close_popup()
