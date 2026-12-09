@@ -5,8 +5,8 @@ Hard mode is unlocked by finishing the game with a perfect score (see the
 congratulations screen). It only has the trace challenges of Levels 1-3, and
 compared with normal play:
 
-  * one minute per level: the clock (TIME LEFT) ticks every second; at 0 the
-    level fails and the player goes back to the hard-mode menu
+  * a clock per level (progress.HARD_SECONDS: Level 1 10 s, Level 2 1 min,
+    Level 3 1 min 30 s): TIME LEFT ticks every second; at 0 the level fails and the player goes back to the hard-mode menu
   * one submission: a wrong answer fails the level
   * no mission briefing, no device specs, no objective text, no hints: the
     device specs S and M are seeded (progress.hard_specs) and shown only on
@@ -51,11 +51,6 @@ def fmt_clock(secs):
     return "%d:%02d" % divmod(max(0, int(secs)), 60)
 
 
-def specs_text(specs):
-    t_s, ratio = specs
-    return "S = %d µs,  M = %.2f × S" % (t_s, ratio)
-
-
 class HardLevel(tk.Frame):
     LEVEL_ID = None
 
@@ -70,6 +65,7 @@ class HardLevel(tk.Frame):
         self._modal_close = None
         self._timer_job = None
         self._shown = None
+        self.total_secs = progress.HARD_SECONDS[self.LEVEL_ID]
         F = self.F
 
         n = self.LEVEL_ID[-1]
@@ -94,7 +90,7 @@ class HardLevel(tk.Frame):
         self.build(right_col, mid)
         self._build_timer(right_col)
 
-        self.deadline = time.monotonic() + progress.HARD_SECONDS
+        self.deadline = time.monotonic() + self.total_secs
         self._tick()
 
     # ----------------------------------------------------------------- helpers
@@ -129,7 +125,7 @@ class HardLevel(tk.Frame):
     # ------------------------------------------------------------------- clock
     def _build_timer(self, right):
         box = panel(right, "Time left", self.F, fill="x", pady=(8, 0))
-        self.clock_lbl = tk.Label(box, text=fmt_clock(progress.HARD_SECONDS), bg=C["panel"],
+        self.clock_lbl = tk.Label(box, text=fmt_clock(self.total_secs), bg=C["panel"],
                                   fg=C["text"], font=font(30, True))
         self.clock_lbl.pack(anchor="w")
         self.clock_bar = tk.Canvas(box, height=px(10), bg=C["inset"], highlightthickness=0,
@@ -139,12 +135,12 @@ class HardLevel(tk.Frame):
                             and self._show_time(self._shown))
 
     def _show_time(self, secs):
-        low = secs <= 10
+        low = secs <= (10 if self.total_secs >= 30 else 3)
         self.clock_lbl.config(text=fmt_clock(secs),
                               fg=C["bad"] if low and secs % 2 == 0 else C["text"])
         self.clock_bar.delete("all")
         w = max(1, self.clock_bar.winfo_width())
-        share = secs / float(progress.HARD_SECONDS)
+        share = secs / float(self.total_secs)
         self.clock_bar.create_rectangle(0, 0, int(w * share), px(10), outline="",
                                         fill=C["bad"] if low else C["cyan"])
 
@@ -186,10 +182,16 @@ class HardLevel(tk.Frame):
     def time_up(self):
         self._stop_clock()
         self._close_modal()
-        audio.play("sad")
-        t_s, ratio = self.save.hard_fail(self.LEVEL_ID)
-        self.app.show_menu(message="TIME'S UP!\nNEW SPECS: S %d US, M %.2f X S"
-                           % (t_s, ratio), seconds=6)
+        self.save.hard_fail(self.LEVEL_ID)
+        if getattr(self, "submit_btn", None) is not None:
+            self.submit_btn.set_enabled(False)
+        body, close = self._modal("HARD LEVEL %sA FAILED" % self.LEVEL_ID[-1], "Time's up!")
+        tk.Label(body, text="The clock ran out. The device has been reseeded: S, M and the "
+                 "key are new. Check the main menu for the new specs.", bg=C["panel2"],
+                 fg=C["text"], font=self.F["small"], wraplength=px(500),
+                 justify="left").pack(anchor="w", pady=(0, 14))
+        RetroButton(body, "BACK TO MENU", self.app.show_menu,
+                    font=self.F["btn"]).pack(anchor="e")
 
     def finish(self, right, answer_text):
         """Called once the single answer is in."""
@@ -207,25 +209,22 @@ class HardLevel(tk.Frame):
                 text += ("\n\nYou cleared every hard level and earned the TROPHY! It now "
                          "sits on the table on the main menu, and starting a new game "
                          "will no longer lock any level.")
-                msg = "TROPHY UNLOCKED!"
             else:
                 left = [l for l in progress.HARD_LEVELS if not self.save.hard_cleared(l)]
                 if left:
                     text += "\n\nStill to clear in hard mode: %s." % ", ".join(
                         progress.level_name(l) for l in left)
-                msg = "HARD LEVEL %sA CLEARED!" % self.LEVEL_ID[-1]
         else:
             audio.play("wrong")
-            t_s, ratio = self.save.hard_fail(self.LEVEL_ID)
+            self.save.hard_fail(self.LEVEL_ID)
             body, close = self._modal("HARD LEVEL %sA FAILED" % self.LEVEL_ID[-1],
                                       "Incorrect")
             text = ("The answer was %s.\n\nHard mode allows one attempt. The device has "
                     "been reseeded: S, M and the key are new. Check the main menu for the "
                     "new specs." % answer_text)
-            msg = "WRONG ANSWER: LEVEL FAILED.\nNEW SPECS: S %d US, M %.2f X S" % (t_s, ratio)
         tk.Label(body, text=text, bg=C["panel2"], fg=C["text"], font=F["small"],
                  wraplength=px(500), justify="left").pack(anchor="w", pady=(0, 14))
-        RetroButton(body, "BACK TO MENU", lambda: self.app.show_menu(message=msg, seconds=5),
+        RetroButton(body, "BACK TO MENU", self.app.show_menu,
                     font=F["btn"]).pack(anchor="e")
 
     def confirm_leave(self):
@@ -249,9 +248,8 @@ class HardLevel(tk.Frame):
             self.app.show_menu()
             return
         self._stop_clock()
-        t_s, ratio = self.save.hard_fail(self.LEVEL_ID)
-        self.app.show_menu(message="LEFT EARLY: LEVEL FAILED.\nNEW SPECS: S %d US, M %.2f X S"
-                           % (t_s, ratio), seconds=6)
+        self.save.hard_fail(self.LEVEL_ID)
+        self.app.show_menu()
 
     # ------------------------------------------------------------------ modals
     def _close_modal(self):

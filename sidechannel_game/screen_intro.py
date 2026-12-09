@@ -277,7 +277,8 @@ class IntroScreen(tk.Frame):
                     self.tf_idx[i] = self.save.pick_question(key, len(pool))
                 self.tf[i] = pool[self.tf_idx[i]]
 
-        _, right = topbar(self, self.F, self.KICKER, self.SUBTITLE, self.app.show_menu)
+        _, right = topbar(self, self.F, self.KICKER, self.SUBTITLE,
+                          self.app.show_menu if self.can_leave() else None)
         if self.practice or self.replay:
             tk.Label(right, text="REVIEW: READ ONLY" if self.review
                      else "REPLAY: RECORD NOT CHANGED" if self.practice
@@ -452,6 +453,10 @@ class IntroScreen(tk.Frame):
             audio.play("wrong")
             self.save.fail_level(self.LEVEL_ID, score, max_score)
             self.app.show_menu(message=self.app.fail_message(self.LEVEL_ID), seconds=6)
+
+    def can_leave(self):
+        """Show the < MENU button?"""
+        return True
 
     def pass_message(self):
         return self.PASS_MESSAGE

@@ -155,14 +155,15 @@ automatically.
 - **Finishing:** when every level is passed, the padlock on the main menu opens and
   its blinking LED turns from red to green. Passing the Review then shows a
   congratulations screen with the score of every level:
-  - all levels with full marks: congratulations on a perfect run, with no hints;
-  - otherwise: congratulations, and a challenge to go back and get maximum points
-    everywhere, with a hint that a perfect run unlocks something harder. If a later
+  - all levels with full marks: congratulations on a perfect run;
+  - otherwise: congratulations, and a challenge to score perfect on every level,
+    with a hint that a perfected save unlocks a special challenge. If a later
     retry completes the perfect run, the perfect-run screen is shown once when you
     return to the menu.
   A jingle plays on arrival (one for a perfect run, another otherwise). Failing the
-  Review shows "SCORE HIGHER ON REVIEW TO FINISH THE GAME!".
-- **Hard mode:** the perfect-run screen has an UNLOCK HARD MODE panel on the right.
+  Review shows "SCORE HIGHER ON REVIEW TO FINISH THE GAME!". A real attempt at the
+  Review has no MENU button: once started it must be finished.
+- **Hard mode:** the perfect-run screen has an UNLOCK HARD MODE panel beside it.
   It switches the main menu to hard mode: the title reads "SIDE-CHANNEL ATTACK! -
   HARD" in red, the lamp glows red, the padlock is locked again, and Levels 1-3 say
   HARD. A HARD MODE / NORMAL MODE button next to NEW GAME switches between the two
@@ -170,18 +171,21 @@ automatically.
   - Only the trace challenges of Levels 1-3 can be played. The Introduction, the
     short responses and the Review are marked out in red.
   - The device specs are seeded: S is 132-156 µs and M is 1.23-1.45 × S. They are
-    shown only on the menu (DEVICE SPECS, right), so note them down.
-  - Every hard level has a one-minute clock (ticking every second), one attempt,
+    shown only on the menu (DEVICE SPECS, above the board), so note them down. The
+    hard-mode menu shows no pop-up messages.
+  - Every hard level has a clock (Level 1: 10 seconds, Level 2: 1 minute, Level 3:
+    1 minute 30 seconds, ticking every second), one attempt,
     no hints, no mission briefing, device specs or objective, 20% more noise and
     crimson colours. Level 1 hides the run statistics and allows 5 batches of 20
     runs; Levels 2 and 3 have no zoom; Level 3 acquires 10 traces at a time up to
     60, always shows the latest single trace and can't clear the average.
-  - A wrong answer, running out of time (a sad trumpet plays) or leaving early
-    fails the level and reseeds hard mode: new S, M and keys. The menu shows the
-    new specs (the box flashes).
+  - A wrong answer, running out of time or leaving early
+    fails the level and reseeds hard mode: new S, M and keys. The menu's specs box
+    flashes with the new values.
   - Clearing all three hard levels puts a sparkling trophy on the menu table, in
-    both modes. After that, NEW GAME keeps every level open. The NEW GAME screen's
-    RESET COMPLETELY option erases everything, hard mode and trophy included.
+    both modes. After that, NEW GAME (a manual re-seed) keeps every level open and
+    all progress. The NEW GAME screen's RESET COMPLETELY option erases everything,
+    hard mode and trophy included.
 - **Sound:** the SOUND and MUSIC icons in the top-right of the main menu switch the
   effects and the background music on and off. Inside a level, press **Esc** to open
   the audio menu with the same two switches. Press Esc again (or RESUME) to close it.
@@ -276,6 +280,6 @@ the matching pattern in `question_pools.py`, and run `python selftest.py` again.
 
 Background music: "Swing Jazz Study Session" by Alex Morgan. Sound effects are from
 royalty-free libraries; check each file's licence before publishing the game. The
-hard-mode music (`hard_music.mp3`), clock tick, sad trumpet and the two win jingles
+hard-mode music (`hard_music.mp3`), clock tick and the two win jingles
 (`win_perfect.mp3`, `win_passed.mp3`) were added with hard mode; check their
 licences too.

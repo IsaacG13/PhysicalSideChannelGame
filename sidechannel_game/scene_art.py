@@ -52,7 +52,7 @@ def layout(w, h):
         "pool_cx": lamp_x, "pool_cy": h - 40,
         "mcu_x": w - 84, "mcu_y": h - 66,  # top-left of the circuit board
         "padlock_x": w - 105, "padlock_y": h - 62,
-        "trophy_x": w - 23, "trophy_y": h - 51,    # right of the board (hard mode)
+        "trophy_x": w - 20, "trophy_y": h - 66,    # right of the board, clear of its wire
     }
 
 
@@ -293,32 +293,37 @@ def draw_mcu(buf, lay, led_on=True, unlocked=False):
         draw_bitmap(buf, px, py, PADLOCK, PADLOCK_PALETTE)
 
 
-TROPHY = [
-    "..HHHHHHH..",
-    "GGHGGGGGDGG",
-    "G.HGGGGGD.G",
-    "G.HGGGGGD.G",
-    ".GHGGGGGDG.",
-    "..HGGGGGD..",
-    "...HGGGD...",
-    "....GGD....",
-    ".....G.....",
-    ".....D.....",
-    "...HGGGD...",
-    "..BBBBBBB..",
-    "..bbbbbbb..",
+TROPHY = [           # 15 x 18
+    "...HHHHHHHHH...",
+    "GGGHGGGGGGGDGGG",
+    "G..HGGGGGGGD..G",
+    "G..HGGGGGGGD..G",
+    "G..HGGGGGGGD..G",
+    ".G.HGGGGGGGD.G.",
+    "..GHGGGGGGGDG..",
+    "...HGGGGGGGD...",
+    "....HGGGGGD....",
+    ".....HGGGD.....",
+    "......GGD......",
+    "......GGD......",
+    ".....HGGGD.....",
+    "....HGGGGGD....",
+    "...BBBBBBBBB...",
+    "...BBHHHHHBB...",
+    "...BBBBBBBBB...",
+    "...bbbbbbbbb...",
 ]
 TROPHY_PALETTE = {"H": (255, 244, 170), "G": (240, 184, 52), "D": (176, 118, 20),
                   "B": (92, 60, 40), "b": (60, 38, 26)}
 # sparkle spots around the trophy (dx, dy from its top-left), lit in turn
-SPARKLES = [(-3, 1), (12, -2), (13, 7), (-2, 9), (5, -4), (14, 12), (-4, 4), (9, -3)]
+SPARKLES = [(-3, 1), (16, -2), (17, 8), (-2, 10), (7, -4), (17, 15), (-4, 5), (11, -3)]
 
 
 def draw_trophy(buf, lay, frame=0):
     """The hard-mode trophy on the table, to the right of the board, with a
     few sparkles that twinkle as `frame` counts up."""
     x, y = lay["trophy_x"], lay["trophy_y"]
-    _shadow(buf, x + 5, y + 13, 7, 2, 0.5)
+    _shadow(buf, x + 7, y + 18, 8, 2, 0.5)
     draw_bitmap(buf, x, y, TROPHY, TROPHY_PALETTE)
     h, w = buf.shape[:2]
     for k, (dx, dy) in enumerate(SPARKLES):

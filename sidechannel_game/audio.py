@@ -15,7 +15,6 @@ Sounds (files in assets/sounds/):
     tick       one clock tick, played every second by   tick.mp3
                the hard-mode timer (one 1-second slice
                of the file, starting on its loud tick)
-    sad        the hard-mode clock ran out              sad_trumpet.mp3
     win_perfect  congratulations, perfect run           win_perfect.mp3
     win_passed   congratulations, every level passed    win_passed.mp3
     music      background track, looped                 music.mp3
@@ -46,12 +45,12 @@ except Exception as exc:                # pygame not installed -> silent game
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOUND_DIR = os.path.join(HERE, "assets", "sounds")
 SOUND_FILES = {"click": "click.mp3", "correct": "correct.mp3", "wrong": "wrong.mp3",
-               "tick": "tick.mp3", "sad": "sad_trumpet.mp3",
+               "tick": "tick.mp3",
                "win_perfect": "win_perfect.mp3", "win_passed": "win_passed.mp3"}
 MUSIC_FILES = {"normal": "music.mp3", "hard": "hard_music.mp3"}
 MUSIC_FILE = MUSIC_FILES["normal"]
 
-SFX_VOLUME = {"click": 0.6, "correct": 0.7, "wrong": 0.7, "tick": 0.6, "sad": 0.8,
+SFX_VOLUME = {"click": 0.6, "correct": 0.7, "wrong": 0.7, "tick": 0.6,
               "win_perfect": 0.8, "win_passed": 0.8}
 MUSIC_VOLUME = 0.35          # full background-music volume (0..1)
 FADE_OUT_SECONDS = 8.0       # the fade-down starts this long before the track ends

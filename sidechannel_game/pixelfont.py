@@ -74,6 +74,9 @@ GLYPHS = {
     "'": ["..#..", "..#..", ".#...", ".....", ".....", ".....", "....."],
     '"': [".#.#.", ".#.#.", ".....", ".....", ".....", ".....", "....."],
     "#": [".#.#.", "#####", ".#.#.", ".#.#.", ".#.#.", "#####", ".#.#."],
+    # lower case, for units: "µs" (micro sign, then a small s)
+    "µ": [".....", ".....", "#..#.", "#..#.", "#..#.", "###.#", "#...."],
+    "s": [".....", ".....", ".####", "#....", ".###.", "....#", "####."],
 }
 
 _mask_cache = {}
@@ -81,7 +84,8 @@ _mask_cache = {}
 
 def _glyph_mask(ch):
     """Return the 7x5 boolean mask for a character (cached)."""
-    ch = ch.upper()
+    if ch not in GLYPHS:                        # lower case is drawn as upper
+        ch = ch.upper()                         # case, except the glyphs above
     if ch not in GLYPHS:
         ch = "?"
     if ch not in _mask_cache:

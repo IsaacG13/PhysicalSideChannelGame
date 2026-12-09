@@ -145,16 +145,13 @@ class App:
     def enter_hard_mode(self):
         """The congratulations screen's UNLOCK HARD MODE button."""
         self.save.unlock_hard()
-        self.show_menu(message=self.hard_message(), seconds=7)
+        self.show_menu()
 
     def toggle_hard_mode(self):
         """The menu's HARD MODE / NORMAL MODE button."""
         on = not self.save.hard_active
         self.save.set_hard_active(on)
-        self.show_menu(message=self.hard_message() if on else "NORMAL MODE", seconds=7)
-
-    def hard_message(self):
-        return "DEVICE SPECS ARE NOW SEEDED!\nNOTE S AND M: LEVELS HIDE THEM."
+        self.show_menu(message=None if on else "NORMAL MODE", seconds=4)
 
     def open_hard(self, level_id):
         """A hard-mode trace challenge ("level1" / "level2" / "level3")."""

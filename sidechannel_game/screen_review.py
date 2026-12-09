@@ -20,6 +20,12 @@ class ReviewScreen(IntroScreen):
     def content(self):
         return review_content.PAGES
 
+    def can_leave(self):
+        """A real attempt at the Review can't be left half-way (leaving used to
+        let players re-roll the questions); only a practice / read-only
+        replay keeps its < MENU button."""
+        return self.practice
+
     def after_pass(self):
         if self.save.all_passed(real=True):
             self.app.show_congrats()

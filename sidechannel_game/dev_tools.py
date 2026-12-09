@@ -152,7 +152,7 @@ class DevTools(tk.Frame):
     def hard_unlock(self):
         self.save.unlock_hard()
         self.close()
-        self.app.show_menu(message=self.app.hard_message(), seconds=7)
+        self.app.show_menu()
 
     def hard_clear(self):
         self.save.unlock_hard()
