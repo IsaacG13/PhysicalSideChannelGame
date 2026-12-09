@@ -11,7 +11,7 @@ power it draws.
 | Level 1: Timing | Count the 1 bits of a square-and-multiply key from execution times | Playable |
 | Level 2: SPA | Read all 16 key bits from one power trace | Playable |
 | Level 3: SPA Advanced | Average noisy traces; compare with a protected lock | Playable |
-| Review | Recap of Levels 1-3 and six true/false questions (two per level) | Playable |
+| Review | Recap of Levels 1-3 and six true/false questions (Levels 1-3, one always on leakage models) | Playable |
 
 ## Quick start
 
@@ -106,8 +106,9 @@ automatically.
     **new seed**, so the key can't be brute-forced by replaying.
   - **Level XB - Short response:** explain your reasoning in writing (7 points). It
     unlocks once part A is passed, and needs **70%** (5 of 7) to pass. A short
-    response finished on the results screen without full marks has a TRY AGAIN
-    button: it erases that attempt and starts again with a different question.
+    response without full marks has a TRY AGAIN button (above FINISH LEVEL and
+    above BACK TO MENU on the results screen): it erases that attempt and starts
+    again with a different question.
 - **Unlocking:** the next level unlocks when both parts are passed, or when part B
   was failed but the level total still reaches 70% (7 of 10), e.g. 3 + 4. Retrying
   part A for more points can therefore make up for a weak short response; the menu
@@ -130,7 +131,8 @@ automatically.
   with full marks opens read-only.
 - **Zoom (Levels 2 and 3):** 1x shows the whole trace, 2x a 2500 µs window, 3x
   1500 µs and 4x 750 µs. The < and > buttons jump a whole window, so the view always
-  lines up with multiples of the window (at 3x: 0-1500, 1500-3000, ... µs).
+  lines up with multiples of the window (at 3x: 0-1500, 1500-3000, ... µs). In the
+  last window, a dashed line marked TRACE ENDS HERE shows where the trace stops.
 - **Explanations:** after submitting a short response, SEE FULL EXPLANATION shows the
   question you answered and a model answer to that exact question (nothing about the
   trace challenge's answer, which is shown in part A with SEE THE ANSWER).
@@ -142,10 +144,14 @@ automatically.
 - **Question pools:** questions are drawn at random, and never the same one twice in
   a row:
   - Levels 1-3: one short-answer question from a pool of 5 per level. The question
-    stays the same if you leave and come back, until you submit.
+    stays the same if you leave and come back, until you submit. Two of the five in
+    each level ask about the leakage model (Level 1: the timing model, time grows
+    with the key's Hamming weight; Levels 2-3: block height follows the Hamming
+    weight of the data).
   - Introduction: each of the 4 true/false pages draws from a pool of 4 (16 in total).
   - Review: each of the 6 true/false pages draws from a pool of 4 (24 in total).
-    Questions 1-2 are about Level 1, 3-4 about Level 2 and 5-6 about Level 3.
+    Questions 1-2 are about Level 1, 3 about Level 2, 4 about leakage models (every
+    question in that pool is, so each run asks one) and 5-6 about Level 3.
 - **Finishing:** when every level is passed, the padlock on the main menu opens and
   its blinking LED turns from red to green. Passing the Review then shows a
   congratulations screen with the score of every level:
@@ -222,7 +228,8 @@ python selftest.py
 It simulates many students with the same simulator the game uses and prints how
 often the correct answer comes out for different amounts of data. It also checks the
 question pools: every short-answer question needs a full-marks sample answer in
-`question_pools.SAMPLES`, and every true/false page needs 4 questions.
+`question_pools.SAMPLES`, every true/false page needs 4 questions, each level needs 2-3
+leakage-model questions, and one Review page must be all about leakage models.
 
 ### How short responses are graded
 

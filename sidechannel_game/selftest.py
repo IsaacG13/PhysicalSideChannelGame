@@ -98,6 +98,11 @@ def check_question_pools():
             if any(met for _, met, _, _ in qp.score(q, "I am not sure about this one, "
                                                        "it is a very hard question.")):
                 problems.append("%s question %d: a blank answer scores points" % (lid, i))
+    for lid, pool in qp.POOLS.items():       # leakage models: in 2-3 of the 5
+        n = sum(any("hw" in need.split("|") for _, needs, _, _ in q["rubric"]
+                    for need in needs) for q in pool)
+        if not 2 <= n <= 3:
+            problems.append("%s: %d questions use the leakage model (want 2-3)" % (lid, n))
     import grading_examples as ex
     for lid, per_question in ex.CORRECT.items():
         for i, answers in enumerate(per_question):
@@ -127,6 +132,11 @@ def check_question_pools():
             if not isinstance(pool, list) or len(pool) != 4:
                 problems.append("%s true/false page %d: pool should hold 4 questions"
                                 % (name, k))
+        if name == "review" and not any(
+                all("leakage" in (q["statement"] + q["explanation"]).lower()
+                    or "hamming" in (q["statement"] + q["explanation"]).lower()
+                    for q in pool) for pool in tf):
+            problems.append("review: no true/false page is all about leakage models")
         import progress
         from screen_intro import TF_POINTS
         worth = sum(p.get("points", TF_POINTS) for p in pages if "tf" in p)

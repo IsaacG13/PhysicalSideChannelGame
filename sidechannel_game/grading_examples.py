@@ -154,18 +154,20 @@ CORRECT = {'level1': [['Every time the key has a 1 bit the chip has to do an ext
              "multiplies on each bit, so every bit looks the same and there's nothing "
              'to read.'],
             ["In one trace the noise is about as big as the signal so you can't see "
-             'the blocks. Averaging many traces cancels the random noise. The signal '
-             'is the same every run so it stays after averaging.',
-             'A single trace is too noisy - the noise hides the pattern of blocks. The '
-             'pattern repeats identically each time, but the noise is random, so '
-             'averaging lots of traces makes the noise cancel out and the pattern '
-             'shows.',
+             'the blocks. Averaging many traces cancels the random noise. With the '
+             'Hamming weight model each block follows the data, and the data is the '
+             'same every run so the signal stays after averaging.',
+             'A single trace is too noisy - the noise hides the pattern of blocks. '
+             'Averaging lots of traces makes the random noise cancel out. The leakage '
+             'model says the heights follow the hamming weight of the values the lock '
+             'works on, which repeat identically each time.',
              'The noise level is comparable to the signal, which buries the blocks. '
-             'Because the noise is random it averages out over many traces while the '
-             'consistent signal remains.',
+             'Because the noise is random it averages out over many traces. The block '
+             'heights depend on the data being processed, and that data is identical '
+             'every run, so the signal remains.',
              'A single trace has so much noise that it hides the signal. Averaging '
-             'traces cancels the noise because it is random. The signal is identical '
-             'every time, so it stays.'],
+             'traces cancels the noise because it is random. The power follows the '
+             'hamming weight of the data, which is the same every time, so it stays.'],
             ['The noise gets cut in half, because noise goes down with the square root '
              'of the number of traces. Averaging reduces random noise but the signal '
              'stays. With only a few traces the noise is still bigger than the blocks.',
@@ -191,19 +193,21 @@ CORRECT = {'level1': [['Every time the key has a 1 bit the chip has to do an ext
              'It does a dummy multiply on 0 bits so every bit has a multiply. That '
              'makes the time the same for all keys, so timing fails. All the bits look '
              'identical in the power trace too.'],
-            ["Doing a multiply on every bit means the operations don't depend on the "
-             'key anymore. Every bit looks the same in the trace. Averaging only '
-             'removes noise, and there is no difference between bits to reveal, so it '
-             "doesn't help.",
-             "The extra multiplies make 0 bits and 1 bits identical. That's worth the "
-             "slowdown because it hides the key. Averaging won't help because "
-             "averaging cannot create a difference that isn't there.",
-             'Always multiplying means all bits produce the same S+M pattern. Even '
-             'with infinite traces, averaging just gives a cleaner version of a trace '
-             "where every bit looks the same, so the key can't be read.",
-             "Multiplying on every bit costs time but means the operations don't "
-             'follow the key. All bits look the same. Averaging only reduces noise; it '
-             "can't help because there's no difference to find."]]}
+            ['The leakage model says each height follows the Hamming weight of the '
+             'data being processed. Every bit does a multiply so every bit looks the '
+             'same in the trace. Averaging only removes noise, and there is no '
+             "difference between bits to reveal, so it doesn't help.",
+             'The block heights follow the hamming weight of the data, not the key. '
+             "The extra multiplies make 0 bits and 1 bits identical. Averaging won't "
+             "help because averaging cannot create a difference that isn't there.",
+             'In the Hamming weight model the height depends on the number of 1s in '
+             'the value being worked on. Always multiplying means all bits produce the '
+             'same S+M pattern. Even with infinite traces, averaging just gives a '
+             "cleaner trace where every bit looks the same, so the key can't be read.",
+             'The heights come from the data the chip is processing, through its '
+             'hamming weight. All bits look the same since each one is a square and a '
+             "multiply. Averaging only reduces noise; it can't help because there's no "
+             "difference to find."]]}
 
 # (level, question number) -> an answer with a mistake in it
 WRONG = {('level1', 1): 'A multiply happens when a bit is 1, so the time tells you exactly '

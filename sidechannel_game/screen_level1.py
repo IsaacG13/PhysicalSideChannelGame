@@ -944,6 +944,7 @@ class Level1Screen(tk.Frame):
                 self.save.fail_level("level1b", self.sa_points, SA_MAX)
                 self.save.update_level("level1b", question=self.q_index)
 
+        self.answer.config(height=4)           # make room for the result and buttons
         tk.Label(self.sa_result, text="Explanation: %d / %d points"
                  % (self.sa_points, SA_MAX),
                  bg=C["panel"], fg=C["text"], font=F["h2"]).pack(anchor="w", pady=(0, 6))
@@ -956,15 +957,17 @@ class Level1Screen(tk.Frame):
             tk.Label(row, text=desc if met else "Missing - hint: %s" % hint, bg=C["panel"],
                      fg=C["text"] if met else C["muted"], font=F["body"], anchor="w",
                      justify="left", wraplength=px(960)).pack(side="left", fill="x")
+        if self.sa_points < SA_MAX and not self.review:   # not full marks: retry here
+            top = tk.Frame(self.sa_result, bg=C["panel"])
+            top.pack(fill="x", pady=(10, 0))
+            RetroButton(top, "TRY AGAIN", self.confirm_try_again, kind="blue",
+                        font=F["btn"]).pack(side="right")
         row = tk.Frame(self.sa_result, bg=C["panel"])
         row.pack(fill="x", pady=(10, 0))
         RetroButton(row, "FINISH LEVEL >", self.show_results,
                     font=F["btn"]).pack(side="right")
         RetroButton(row, "SEE FULL EXPLANATION", self.show_explanation, kind="secondary",
                     font=F["btn"]).pack(side="right", padx=(0, 10))
-        if self.sa_points < SA_MAX:              # not full marks: try again here
-            RetroButton(row, "TRY AGAIN", self.confirm_try_again, kind="blue",
-                        font=F["btn"]).pack(side="left")
 
     # =========================================================================
     # View 3: results
@@ -1065,8 +1068,14 @@ class Level1Screen(tk.Frame):
                       "A power trace can.  ->  Level 2: Simple Power Analysis" % k).pack(
             anchor="w", pady=(4, 0))
 
+        if self.sa_points < SA_MAX and not self.review:   # not full marks: retry here
+            again = tk.Frame(wrap, bg=C["bg"])
+            again.pack(fill="x", pady=(16, 0))
+            RetroButton(again, "TRY AGAIN", self.confirm_try_again, kind="blue",
+                        font=F["btn"]).pack(side="right")
         btns = tk.Frame(wrap, bg=C["bg"])
-        btns.pack(fill="x", pady=(16, 0))
+        btns.pack(fill="x", pady=(10 if self.sa_points < SA_MAX and not self.review
+                                    else 16, 0))
         if self.practice:
             back = lambda: self.app.show_menu()
         elif passed or made_up:
@@ -1079,9 +1088,6 @@ class Level1Screen(tk.Frame):
         RetroButton(btns, "BACK TO MENU", back, font=F["btn"]).pack(side="right")
         RetroButton(btns, "SEE FULL EXPLANATION", self.show_explanation, kind="secondary",
                     font=F["btn"]).pack(side="right", padx=(0, 10))
-        if self.sa_points < SA_MAX:              # not full marks: try again here
-            RetroButton(btns, "TRY AGAIN", self.confirm_try_again, kind="blue",
-                        font=F["btn"]).pack(side="left")
 
     def destroy(self):
         self.end_tour()

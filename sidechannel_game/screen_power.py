@@ -600,6 +600,15 @@ class PowerLevelScreen(tk.Frame):
         span = self._span()
         x0 = self.page * span
         ax.set_xlim(x0, x0 + span)
+        end = x[-1]
+        if self.zoom and x0 < end < x0 + span:     # zoomed in on the last window
+            ax.axvspan(end, x0 + span, color=C["inset"], alpha=0.6, linewidth=0)
+            ax.axvline(end, color=C["amber"], linewidth=1.4, linestyle="--")
+            right = x0 + span - end > 0.12 * span        # room for the label after it?
+            ax.text(end + (0.012 if right else -0.012) * span, 0.5, "TRACE\nENDS\nHERE",
+                    transform=ax.get_xaxis_transform(), ha="left" if right else "right",
+                    va="center", color=C["amber"], fontsize=9, fontweight="bold",
+                    bbox=dict(facecolor=C["panel"], edgecolor="none", pad=2))
         self.canvas.draw_idle()
 
     # ------------------------------------------------------------- modals
@@ -805,6 +814,7 @@ class PowerLevelScreen(tk.Frame):
                 self.save.fail_level(self.b_id, self.sa_points, self.sa_max)
                 self.save.update_level(self.b_id, question=self.q_index)
 
+        self.answer.config(height=4)           # make room for the result and buttons
         tk.Label(self.sa_result, text="Explanation: %d / %d points"
                  % (self.sa_points, self.sa_max),
                  bg=C["panel"], fg=C["text"], font=F["h2"]).pack(anchor="w", pady=(0, 6))
@@ -817,14 +827,16 @@ class PowerLevelScreen(tk.Frame):
             tk.Label(row, text=desc if met else "Missing - hint: %s" % hint, bg=C["panel"],
                      fg=C["text"] if met else C["muted"], font=F["body"], anchor="w",
                      justify="left", wraplength=px(960)).pack(side="left", fill="x")
+        if self.sa_points < self.sa_max and not self.review:   # not full marks: retry here
+            top = tk.Frame(self.sa_result, bg=C["panel"])
+            top.pack(fill="x", pady=(10, 0))
+            RetroButton(top, "TRY AGAIN", self.confirm_try_again, kind="blue",
+                        font=F["btn"]).pack(side="right")
         row = tk.Frame(self.sa_result, bg=C["panel"])
         row.pack(fill="x", pady=(10, 0))
         RetroButton(row, "FINISH LEVEL >", self.show_results, font=F["btn"]).pack(side="right")
         RetroButton(row, "SEE FULL EXPLANATION", self.show_explanation, kind="secondary",
                     font=F["btn"]).pack(side="right", padx=(0, 10))
-        if self.sa_points < self.sa_max:              # not full marks: try again here
-            RetroButton(row, "TRY AGAIN", self.confirm_try_again, kind="blue",
-                        font=F["btn"]).pack(side="left")
 
     # =========================================================================
     # View 3: results
@@ -910,8 +922,14 @@ class PowerLevelScreen(tk.Frame):
         tk.Label(reveal, text=self.rules["explanation"][-1], bg=C["panel"], fg=C["muted"],
                  font=F["body"], justify="left", wraplength=px(1060)).pack(anchor="w")
 
+        if self.sa_points < self.sa_max and not self.review:   # not full marks: retry here
+            again = tk.Frame(wrap, bg=C["bg"])
+            again.pack(fill="x", pady=(16, 0))
+            RetroButton(again, "TRY AGAIN", self.confirm_try_again, kind="blue",
+                        font=F["btn"]).pack(side="right")
         btns = tk.Frame(wrap, bg=C["bg"])
-        btns.pack(fill="x", pady=(16, 0))
+        btns.pack(fill="x", pady=(10 if self.sa_points < self.sa_max and not self.review
+                                    else 16, 0))
         if self.practice:
             back = lambda: self.app.show_menu()
         elif passed or made_up:
@@ -924,9 +942,6 @@ class PowerLevelScreen(tk.Frame):
         RetroButton(btns, "BACK TO MENU", back, font=F["btn"]).pack(side="right")
         RetroButton(btns, "SEE FULL EXPLANATION", self.show_explanation, kind="secondary",
                     font=F["btn"]).pack(side="right", padx=(0, 10))
-        if self.sa_points < self.sa_max:              # not full marks: try again here
-            RetroButton(btns, "TRY AGAIN", self.confirm_try_again, kind="blue",
-                        font=F["btn"]).pack(side="left")
 
     def destroy(self):
         self._close_modal()

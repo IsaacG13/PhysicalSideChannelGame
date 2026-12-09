@@ -101,13 +101,15 @@ LEVEL1 = [
         "points": P,
     },
     {   # 3: the arithmetic
-        "question": ("In a few full sentences: explain how you turned the mean execution "
-                     "time into the number of 1 bits in the key. Why does each 1 bit add "
-                     "time?"),
+        "question": ("A leakage model links what a chip works on to what you can "
+                     "measure. In a few full sentences: what is the leakage model for "
+                     "the lock's run time, and how did you use it to turn the mean "
+                     "execution time into the number of 1 bits in the key?"),
         "rubric": [
-            ("R1", ("mult", "one"),
-             "Each 1 bit adds one multiply, which costs extra time.",
-             "What extra operation happens, and for which key bits?"),
+            ("R1", ("mult|hw", "one"),
+             "The leakage model: each 1 bit adds one multiply, so the time grows with "
+             "the number of 1 bits (the Hamming weight) of the key.",
+             "How does the run time depend on the key? Which key bits add time?"),
             ("R2", ("subtract", "square"),
              "First subtract the time of the 16 squares, which every key needs.",
              "Which part of the total time is the same for every key? Remove it."),
@@ -119,15 +121,18 @@ LEVEL1 = [
     },
     {   # 4: two keys, same count
         "question": ("Two different keys both have six 1 bits, but in different "
-                     "positions. In a few full sentences: could the timing attack tell "
-                     "these keys apart? Explain why or why not."),
+                     "positions. In a few full sentences: using the lock's timing leakage "
+                     "model, could the timing attack tell these keys apart? Explain why "
+                     "or why not."),
         "rubric": [
             ("R1", ("time", "same"),
              "No: both keys take the same time on average.",
              "Compare the average run time of the two keys."),
-            ("R2", ("count", "one|mult"),
-             "Timing only depends on how many bits are 1.",
-             "What is the only property of the key that changes the total time?"),
+            ("R2", ("count|hw", "one|mult"),
+             "The leakage model: time only depends on how many bits are 1 (the key's "
+             "Hamming weight).",
+             "In the timing leakage model, what is the only property of the key that "
+             "changes the total time?"),
             ("R3", ("where", "neg"),
              "It cannot reveal where the 1 bits are.",
              "Is there anything about the 1 bits that the total time can NOT tell you?"),
@@ -183,12 +188,14 @@ LEVEL2 = [
     },
     {   # 3: block heights
         "question": ("Some blocks in the trace are taller than others. In a few full "
-                     "sentences: what makes a block tall, and why can you still read the "
-                     "key from the trace?"),
+                     "sentences: what does the game's leakage model say makes a block "
+                     "tall, and why can you still read the key from the trace?"),
         "rubric": [
             ("R1", ("height", "hw"),
-             "A block's height follows the Hamming weight of the data being processed.",
-             "What decides how much current one operation draws?"),
+             "Hamming weight leakage model: a block's height follows the number of 1 "
+             "bits in the data being processed.",
+             "In the game's leakage model, what decides how much current one operation "
+             "draws?"),
             ("R2", ("height", "bit", "neg"),
              "So the height does not tell you the key bit.",
              "Does a tall block mean a 1 bit? Say what the height does NOT tell you."),
@@ -246,7 +253,9 @@ LEVEL3 = [
     },
     {   # 2: why averaging works
         "question": ("In a few full sentences: why can't you read the key from one noisy "
-                     "trace, and why does averaging many traces make the key readable?"),
+                     "trace, and why does averaging many traces make the key readable? "
+                     "Use the game's leakage model to say what stays the same from one "
+                     "trace to the next."),
         "rubric": [
             ("R1", ("avg", "noise", "cancel"),
              "Averaging cancels the random noise.",
@@ -254,9 +263,12 @@ LEVEL3 = [
             ("R2", ("noise", "signal"),
              "In a single trace the noise is as large as the signal and hides the blocks.",
              "Compare the size of the noise with the size of the blocks in one trace."),
-            ("R3", ("signal", "repeat"),
-             "The lock's signal is identical on every run, so it survives averaging.",
-             "What stays the same from one trace to the next?"),
+            ("R3", ("hw", "repeat"),
+             "By the Hamming weight model each block's height follows the data, and the "
+             "lock processes the same data on every run, so the signal repeats and "
+             "survives averaging.",
+             "What does the leakage model say a block depends on, and does that change "
+             "from one trace to the next?"),
         ],
         "points": P,
     },
@@ -295,16 +307,20 @@ LEVEL3 = [
         "points": P,
     },
     {   # 5: why the waste is worth it
-        "question": ("The protected lock wastes work by multiplying even on 0 bits. In a "
-                     "few full sentences: why is that worth it, and why can't averaging "
-                     "more traces break it?"),
+        "question": ("The protected lock multiplies on every bit, yet its blocks still "
+                     "change height from one to the next. In a few full sentences: what "
+                     "does the game's leakage model say the heights depend on, why does "
+                     "the trace still not reveal the key, and why can't averaging more "
+                     "traces break it?"),
         "rubric": [
-            ("R1", ("mult", "always"),
-             "It multiplies on every bit, so the operations no longer follow the key.",
-             "What does the protected lock do on every single bit?"),
+            ("R1", ("height", "hw"),
+             "Hamming weight leakage model: the heights follow the number of 1 bits in "
+             "the data being processed, not the key bit.",
+             "In the game's leakage model, what decides how tall a block is?"),
             ("R2", ("same", "bit"),
-             "Every bit then shows the same pattern.",
-             "What do 0 bits and 1 bits look like after the change?"),
+             "Every bit does a square and a multiply, so every bit shows the same "
+             "pattern.",
+             "What do 0 bits and 1 bits look like in the protected lock's trace?"),
             ("R3", ("avg", "neg"),
              "Averaging can't help: it only removes noise, and there is no key-dependent "
              "difference left to reveal.",
@@ -345,8 +361,10 @@ EXPLANATIONS = {
              " are."),
         ],
         [   # question 3
-            ("Each 1 bit makes the lock do an extra multiply after its square, and "
-             "every multiply adds the same amount of time, t_M."),
+            ("The leakage model for timing: each 1 bit makes the lock do an extra "
+             "multiply after its square, and every multiply adds the same time, t_M. "
+             "So T = 16 × t_S + HW × t_M, where HW is the Hamming weight of the key "
+             "(its number of 1 bits)."),
             ("Every key does 16 squares, so first subtract 16 × t_S from the mean "
              "time: what is left over is the time spent on multiplies."),
             ("Then divide that leftover by t_M to get the number of multiplies, which"
@@ -356,8 +374,9 @@ EXPLANATIONS = {
         [   # question 4
             ("No. Both keys do 16 squares and 6 multiplies, so on average they take "
              "exactly the same time."),
-            ("The total time depends only on HOW MANY bits are 1 (how many multiplies"
-             " are done), not on the order in which they are done."),
+            ("The lock's timing leakage model is T = 16 × t_S + HW × t_M: the total "
+             "time depends only on the key's Hamming weight - HOW MANY bits are 1 (how"
+             " many multiplies are done) - not on the order in which they are done."),
             ("So timing cannot tell you where the 1 bits are, and cannot tell these "
              "two keys apart. That needs a measurement that shows each operation "
              "separately - the power trace in Level 2."),
@@ -385,9 +404,9 @@ EXPLANATIONS = {
              " bits), not where they are."),
         ],
         [   # question 3
-            ("A block's height is the supply current, which follows the Hamming "
-             "weight (the number of 1 bits) of the 32-bit data word the chip is "
-             "working on at that moment."),
+            ("The game uses the Hamming weight leakage model: a block's height is the "
+             "supply current, which follows the Hamming weight (the number of 1 bits)"
+             " of the 32-bit data word the chip is working on at that moment."),
             ("That data changes all the time and has nothing to do with the key bit, "
              "so a tall block does not mean a 1 bit, and a short block does not mean "
              "a 0."),
@@ -418,8 +437,10 @@ EXPLANATIONS = {
         [   # question 2
             ("In a single trace the random noise is as large as the signal itself, so"
              " the square and multiply blocks are buried and can't be read."),
-            ("The lock does exactly the same operations on every run, so its signal "
-             "is identical in every trace, while the noise is different each time."),
+            ("By the Hamming weight leakage model, each block's height follows the "
+             "data the chip is working on. The lock does exactly the same operations "
+             "on the same data on every run, so its signal is identical in every "
+             "trace, while the noise is different each time."),
             ("When you average many traces the random noise cancels out (it shrinks "
              "like 1/√N) but the repeating signal stays, so the blocks appear and the"
              " key can be read as in Level 2."),
@@ -445,11 +466,13 @@ EXPLANATIONS = {
              "read them either."),
         ],
         [   # question 5
-            ("The extra multiplies cost time and energy, but they make the operations"
-             " independent of the key: the protected lock multiplies on every bit."),
-            ("Every bit then shows the same square-plus-multiply pattern, so there is"
-             " no difference between 0 and 1 bits for an attacker to find, in time or"
-             " in power."),
+            ("The game's leakage model is the Hamming weight model: each block's "
+             "height follows the number of 1 bits in the data word being processed. "
+             "That data changes from block to block, so the heights move about, but "
+             "they follow the data, not the key bit."),
+            ("The protected lock does a square and a multiply on every bit, so every "
+             "bit shows the same square-plus-multiply pattern: there is no difference"
+             " between 0 and 1 bits for an attacker to find, in time or in power."),
             ("Averaging only removes random noise. It can make a hidden difference "
              "visible, but it cannot create one: with no key-dependent difference in "
              "the signal, the average looks the same for every key."),
@@ -515,11 +538,11 @@ SAMPLES = {
         "Each run's time is shifted by random jitter, so one measurement is unreliable. "
         "When you average a lot of runs together, the jitter cancels out and the mean settles down. "
         "The mean time then reveals the number of key bits that are 1.",
-        "Each 1 bit makes the chip do one extra multiply, which takes time. "
+        "The leakage model is that each 1 bit makes the chip do one extra multiply, which takes time. "
         "First I subtract the time of the sixteen squares that every key needs. "
         "Then I divide what is left over by the time of one multiply to get the count.",
         "No, both keys would take the same time on average when you measure them. "
-        "The time only depends on the number of bits that are 1 in the key. "
+        "In the leakage model the time only depends on the number of bits that are 1 in the key. "
         "Timing cannot show where in the key the ones are placed.",
         "The leak is that a multiply only happens when the key bit is 1. "
         "The designer could perform a dummy multiply on every bit of the key. "
@@ -548,15 +571,15 @@ SAMPLES = {
         "So every bit looks the same and averaging cannot reveal the key.",
         "When you average a large number of traces, the random noise cancels out and the blocks appear. "
         "In a single trace the noise is as big as the signal and hides the blocks. "
-        "The pattern of blocks is identical every run so it stays after averaging.",
+        "By the Hamming weight model the blocks follow the data, which is identical every run, so they stay after averaging.",
         "The noise shrinks with the square root of the number of traces, so it is halved. "
         "Averaging reduces the random noise but keeps the repeating signal. "
         "With a handful of traces the noise is still larger than the blocks of the signal.",
         "It does a multiply on every bit and simply throws away the result for zeros. "
         "That way every key takes the same time so the timing attack learns nothing. "
         "In the power trace every bit looks the same as well.",
-        "The lock always does a multiply on every bit so the work does not follow the key. "
-        "That makes every bit look the same in the trace. "
+        "The leakage model says the height of each block follows the Hamming weight of the data, not the key bit. "
+        "The lock does a multiply on every bit, so every bit looks the same in the trace. "
         "Averaging does not help because there is no difference left to uncover.",
     ],
 }
