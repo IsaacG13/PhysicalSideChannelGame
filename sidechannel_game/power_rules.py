@@ -6,10 +6,9 @@ traces come from sim.py, tuned in config.py.
 Level 2 - Simple power analysis (SPA)
     One clean power trace. Every key bit is a square block (S); a 1 bit adds a
     longer multiply block (M). Read all 16 key bits from the trace.
-Level 3 - Noise and protection (SPA advanced)
-    Single traces are buried in noise: average many of them to read the key from
-    the standard lock. A second, protected lock (square-and-multiply-always)
-    shows the same pattern for every bit, so averaging does not help there.
+Level 3 - Signal-to-noise ratio (SNR)
+    Single traces are buried in noise: average many of them to raise the SNR
+    until the key can be read from the lock.
 
 Scoring is the same as Level 1: 3 / 2 / 1 points for the key (attempt 1 / 2 / 3)
 and RUBRIC_POINTS for the written explanation, 10 in total.
@@ -42,6 +41,7 @@ _T = {
               r"|\bdummy\b|\bregardless\b|\bno matter\b|\beven (for|when|on) (a )?(0|zero)",
     "same": r"\bsame\b|\bidentical\b|\bindistinguish\w*\b|\blooks? alike\b|\bno difference\b"
             r"|\bnothing to read\b|\bconstant\b|\buniform\b|\bcan(no|')t tell\b",
+    "signal": r"\bsignal\b|\bpatterns?\b|\bblocks?\b|\bshape\b|\bsegments?\b",
     "bit": r"\bbits?\b|\bkey\b|\bsegments?\b|\bblocks?\b|\boperations?\b",
 }
 RX = {k: re.compile(v, re.IGNORECASE) for k, v in _T.items()}
@@ -51,7 +51,7 @@ LEVELS = {
     "level2": {
         "name": "LEVEL 2: SPA",
         "kicker": "LEVEL 2  -  SIMPLE POWER ANALYSIS",
-        "lab_title": "Read the key from one trace",
+        "lab_title": "Read the Key From the One Power Trace",
         "brief": (
             "Your probe now measures the lock's power supply: each operation shows "
             "up as a block in the trace.\n\n"
@@ -67,7 +67,8 @@ LEVELS = {
             "longer block after the square is a 1; a square on its own is a 0.",
             "Read left to right: the first segment is bit 15. Ignore the block "
             "heights when reading bits - only the number of blocks per segment "
-            "matters.",
+            "matters. Try to determine where the gap after each bit is based on the "
+            "sample duration of a gap.",
         ],
         "rubric": [
             ("R1", ("mult", "one"),
@@ -93,19 +94,17 @@ LEVELS = {
         ],
     },
     "level3": {
-        "name": "LEVEL 3: SPA ADVANCED",
-        "kicker": "LEVEL 3  -  NOISE AND PROTECTION",
-        "lab_title": "Average the noise away",
+        "name": "LEVEL 3: SNR",
+        "kicker": "LEVEL 3  -  SIGNAL-TO-NOISE RATIO",
+        "lab_title": "Average the Noise Away",
         "brief": (
-            "The probe is noisy now: one trace is buried in noise as large as the "
-            "signal. The lock repeats itself exactly, the noise doesn't - so "
-            "average many traces.\n\n"
-            "A PROTECTED lock is on the bench too. Try it and compare."),
-        "objective": ("read the STANDARD lock's 16 key bits from your average. "
-                      "3 attempts."),
+            "To provide a more real-life accurate sample noise has been introduced to "
+            "the probe: one trace is buried in noise as large as the signal. The lock "
+            "repeats itself exactly, the noise doesn't."),
+        "objective": "read the lock's 16 key bits from your average. 3 attempts.",
         "question": ("In a few full sentences: why does averaging many traces let you "
-                     "read the key from the standard lock, and why doesn't it work on "
-                     "the protected lock?"),
+                     "read the key, and what does the signal-to-noise ratio (SNR) of a "
+                     "trace tell you?"),
         "hints": [
             "One trace is mostly noise. Acquire a batch: the bright line is the "
             "average of every trace so far, the faint one is the latest single trace.",
@@ -113,22 +112,21 @@ LEVELS = {
             "times the traces halves the noise. Keep acquiring until the blocks are "
             "clear, then read the bits as in Level 2.",
             "Use the zoom buttons and read one segment at a time: a square on its own "
-            "is a 0, a square plus a longer multiply is a 1. Then switch to the "
-            "protected lock and compare what you see.",
+            "is a 0, a square plus a longer multiply is a 1.",
         ],
         "rubric": [
             ("R1", ("avg", "noise", "cancel"),
              "Averaging cancels the random noise (it shrinks like 1/sqrt(N)) while "
              "the repeating signal stays.",
              "What happens to random noise when you average many traces?"),
-            ("R2", ("mult", "always"),
-             "The protected lock multiplies on every bit (square-and-multiply-always).",
-             "What does the protected lock do differently on a 0 bit?"),
-            ("R3", ("same", "bit"),
-             "So every bit looks the same and there is nothing key-dependent to read, "
-             "however many traces you average.",
-             "After averaging, what does the protected lock's trace look like for 0 "
-             "bits compared with 1 bits?"),
+            ("R2", ("signal", "noise"),
+             "The SNR compares the size of the signal with the size of the noise: in "
+             "one trace it is low, so the noise hides the blocks.",
+             "What does the SNR compare, and what is it like in a single trace?"),
+            ("R3", ("mult", "one"),
+             "Once the SNR is high enough, a 1 bit shows as a square followed by a "
+             "multiply, and the bits can be read as in Level 2.",
+             "After averaging, how do you tell a 1 bit from a 0 bit?"),
         ],
         "points": {"R1": 3, "R2": 2, "R3": 2},
         "explanation": [
@@ -136,10 +134,11 @@ LEVELS = {
             "while the noise is random. Averaging N traces keeps the signal and shrinks "
             "the noise by about the square root of N, until the S and S+M segments "
             "can be read just like in Level 2.",
-            "The protected lock uses square-and-multiply-ALWAYS: it also multiplies on "
-            "a 0 bit and throws the result away. Every bit then shows the same S+M "
-            "pattern, so there is nothing key-dependent to average out. It also takes "
-            "the same time for every key, which defeats the Level 1 timing attack.",
+            "The signal-to-noise ratio (SNR) compares the size of the signal (the "
+            "blocks) with the size of the noise. A single trace has a low SNR: the "
+            "noise is as large as the blocks and hides them. Averaging raises the SNR "
+            "(four times the traces doubles it), and once it is high enough a 1 bit "
+            "shows as a square followed by a multiply and a 0 bit as a square alone.",
         ],
     },
 }

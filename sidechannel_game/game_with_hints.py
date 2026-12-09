@@ -415,7 +415,7 @@ class Level1App:
 
     def show_lab(self) -> None:
         self._clear()
-        self._topbar("Count the 1 bits in the lock's secret key", help_button=True)
+        self._topbar("Count the 1 Bits in the Secret Key", help_button=True)
 
         body = tk.Frame(self.container, bg=C["bg"])
         body.pack(fill="both", expand=True, padx=24, pady=(0, 20))
@@ -440,8 +440,8 @@ class Level1App:
         specs = card(left, "Known device specs", self.F, fill="x", pady=(12, 0))
         self.t_specs = specs.master
         for k, v in [("Key length", f"{KEY_BITS} bits"),
-                     ("Square  t_S", f"{T_S_US:.1f} µs"),
-                     ("Multiply t_M", f"1.5 × t_S"),
+                     ("Square  S", f"{T_S_US:.1f} µs"),
+                     ("Multiply M", f"1.5 × S"),
                      ("Jitter", "random, every run")]:
             row = tk.Frame(specs, bg=C["panel"])
             row.pack(fill="x", pady=2)

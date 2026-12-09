@@ -5,8 +5,8 @@ Hard mode is unlocked by finishing the game with a perfect score (see the
 congratulations screen). It only has the trace challenges of Levels 1-3, and
 compared with normal play:
 
-  * a clock per level (progress.HARD_SECONDS: Level 1 10 s, Level 2 1 min,
-    Level 3 1 min 30 s): TIME LEFT ticks every second; at 0 the level fails and the player goes back to the hard-mode menu
+  * a clock per level (progress.HARD_SECONDS: Level 1 10 s, Level 2 45 s,
+    Level 3 1 min): TIME LEFT ticks every second; at 0 the level fails and the player goes back to the hard-mode menu
   * one submission: a wrong answer fails the level
   * no mission briefing, no device specs, no objective text, no hints: the
     device specs S and M are seeded (progress.hard_specs) and shown only on
@@ -17,7 +17,7 @@ compared with normal play:
 Level 1  no statistics (runs, mean, std dev, std err), 5 batches of 20 runs
 Level 2  no zoom: the whole trace only
 Level 3  no zoom, batches of 10 traces up to 60, the single trace is always
-         shown and the average can't be cleared; the standard lock only
+         shown and the average can't be cleared
 
 A failed level (wrong answer, time up, or leaving early) reseeds hard mode:
 new S, new M, new keys. Clearing all three earns the trophy (progress.py).
@@ -42,9 +42,9 @@ from retro import C, RetroButton, font, panel, px, style_axes, topbar
 COL_W_BASE = 290
 L1_BATCHES, L1_RUNS = 5, 20          # Level 1: 5 batches of 20 runs
 L3_BATCH, L3_MAX = 10, 60            # Level 3: batches of 10, at most 60 traces
-TITLES = {"level1": "Count the 1 bits in the secret key",
-          "level2": "Read the key from one trace",
-          "level3": "Average the noise away"}
+TITLES = {"level1": "Count the 1 Bits in the Secret Key",
+          "level2": "Read the Key From the One Power Trace",
+          "level3": "Average the Noise Away"}
 
 
 def fmt_clock(secs):
@@ -458,7 +458,7 @@ class HardPower(HardLevel):
     def _refresh(self):
         self._refresh_bits()
         if self.NOISY:
-            self.used_lbl.config(text="STANDARD LOCK  ·  %d / %d USED" % (self.count, L3_MAX))
+            self.used_lbl.config(text="TRACES  ·  %d / %d USED" % (self.count, L3_MAX))
             self.acq_btn.set_enabled(self.count < L3_MAX and not self.done)
             if self.count >= L3_MAX:
                 self.acq_btn.config(text="TRACE LIMIT REACHED")
@@ -468,7 +468,7 @@ class HardPower(HardLevel):
         n = len(self.target._clean[False])
         x = np.arange(n) * self.sample_us
         if self.NOISY:
-            style_axes(ax, "STANDARD LOCK - AVERAGE OF %d TRACE%s"
+            style_axes(ax, "AVERAGE OF %d TRACE%s"
                        % (self.count, "" if self.count == 1 else "S"),
                        "time (µs)", "supply current")
             if not self.count:

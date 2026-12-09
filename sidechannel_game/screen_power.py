@@ -3,8 +3,10 @@ screen_power.py -- Levels 2 and 3: power-trace attacks, in the
 retro style. Playable for demonstrations; still under development.
 
     Level 2  Simple power analysis: read all 16 key bits from ONE clean trace.
-    Level 3  Noise and protection: average many noisy traces to read the key
-             from the standard lock; see why the protected lock resists.
+    Level 3  Signal-to-noise ratio: average many noisy traces until the key
+             can be read.
+
+Each lab has a HOW TO PLAY tour (tour.py) that starts by itself the first time.
 
 The traces come from sim.py (numbers in config.py). The text and hints are in
 power_rules.py, the short-answer questions in question_pools.py. Like Level 1,
@@ -39,6 +41,7 @@ import progress
 import retro
 import sim
 from retro import C, Pips, RetroButton, font, panel, px, style_axes, topbar
+from tour import TourMixin
 
 BIT_MAX = g.points_for_attempt(1)        # 3 points for the key
 COL_W_BASE = 290                         # left / right column width (96-DPI pixels)
@@ -50,9 +53,9 @@ ZOOM_SPANS_US = (None, 2500, 1500, 750)   # 1x, 2x, 3x, 4x
 NEXT_MESSAGE = {"level2": "LEVEL 3 UNLOCKED!", "level3": "REVIEW UNLOCKED!"}
 
 
-class PowerLevelScreen(tk.Frame):
+class PowerLevelScreen(TourMixin, tk.Frame):
     LEVEL_ID = None          # "level2" / "level3"
-    NOISY = False            # Level 3: noisy traces, averaging, two devices
+    NOISY = False            # Level 3: noisy traces and averaging
 
     def __init__(self, master, app, part="a"):
         super().__init__(master, bg=C["bg"])
@@ -87,11 +90,10 @@ class PowerLevelScreen(tk.Frame):
         self.hints_shown = 0
         self._hint_view = 0
         self._modal_close = None
+        self.tour = None
         self.zoom, self.page = 0, 0             # index into ZOOM_SPANS_US, window number
         if self.NOISY:
-            self.device = "standard"
-            self.dev = {d: {"sum": None, "count": 0, "used": 0, "last": None}
-                        for d in ("standard", "protected")}
+            self.acq = {"sum": None, "count": 0, "used": 0, "last": None}
             self.show_single = True
         else:
             self.trace = self.target.acquire_trace(cfg.L2_NOISE_SIGMA)   # one per seed
@@ -115,7 +117,7 @@ class PowerLevelScreen(tk.Frame):
         self.restart_btn = RetroButton(tools, "RESTART", self.confirm_restart,
                                        kind="secondary", font=self.F["smallb"])
         self.restart_btn.grid(row=0, column=0, padx=(0, 8))
-        self.help_btn = RetroButton(tools, "?  HOW TO PLAY", self.show_help,
+        self.help_btn = RetroButton(tools, "?  HOW TO PLAY", self.start_tour,
                                     kind="secondary", font=self.F["smallb"])
         self.help_btn.grid(row=0, column=1)
         if self.review:
@@ -134,12 +136,16 @@ class PowerLevelScreen(tk.Frame):
             self.show_short_answer()
             return
         self.show_lab()
-        if not self.save.flag(self.LEVEL_ID + "_help_seen") and not self.bits_done:
-            self.save.set_flag(self.LEVEL_ID + "_help_seen")
-            self.after(400, self.show_help)
+        if not self.save.flag(self.TOUR_FLAG) and not self.bits_done:
+            self.after(450, self.start_tour)
 
     # ------------------------------------------------------------------ utils
+    @property
+    def TOUR_FLAG(self):
+        return self.LEVEL_ID + "_tour_seen"
+
     def _clear(self):
+        self.end_tour()
         self._close_modal()
         for w in self.stage.winfo_children():
             w.destroy()
@@ -188,11 +194,13 @@ class PowerLevelScreen(tk.Frame):
         left.pack(side="left", fill="y")
         left.pack_propagate(False)
         brief = panel(left, "Mission briefing", F, fill="x")
+        self.t_brief = brief.outer
         self._label(brief, self.rules["brief"], COL_W - px(50))
         self._label(brief, "\nGOAL: " + self.rules["objective"], COL_W - px(50),
                     fg=C["amber_hi"])
 
         specs = panel(left, "Known device specs", F, fill="x", pady=(8, 0))
+        self.t_specs = specs.outer
         rows = [("Square  S", "%d samples" % cfg.SAMPLES_PER_S),
                 ("Multiply M", "%d samples" % cfg.SAMPLES_PER_M),
                 ("Gap after each bit", "%d samples" % cfg.GAP_SAMPLES),
@@ -203,29 +211,17 @@ class PowerLevelScreen(tk.Frame):
             tk.Label(row, text=k, bg=C["panel"], fg=C["muted"], font=F["small"]).pack(side="left")
             tk.Label(row, text=v, bg=C["panel"], fg=C["amber"], font=F["smallb"]).pack(side="right")
 
-        self.hint_panel = panel(left, "Stuck?", F, fill="x", pady=(8, 0))
-        self.hint_text = tk.Label(self.hint_panel, text="Hints help you find the method. "
-                                  "They don't cost points.", bg=C["panel"], fg=C["muted"],
-                                  font=F["small"], wraplength=COL_W - px(50), justify="left",
-                                  anchor="w")
-        self.hint_text.pack(fill="x")
-        self.hint_btn = RetroButton(self.hint_panel, "", self.next_hint, kind="secondary",
-                                    font=F["small"])
-        self.hint_btn.pack(fill="x", pady=(8, 0))
 
         # ---- right column: acquire (Level 3), submit -----------------------------------
         right = tk.Frame(body, bg=C["bg"], width=COL_W)
         right.pack(side="right", fill="y")
         right.pack_propagate(False)
-        step = 1
-        if self.NOISY:
-            self._build_acquire(right, COL_W)
-            step = 2
+        step = 2 if self.NOISY else 1            # Level 3: step 1 is above the plot
 
         sub = panel(right, "%d · Submit the key" % step, F, fill="x",
-                    pady=(8, 0) if self.NOISY else 0)
-        tk.Label(sub, text=("The STANDARD lock's key. " if self.NOISY else "")
-                 + "Bit 15 first; click a box to flip it.", bg=C["panel"], fg=C["text"],
+                    pady=0)
+        self.t_sub = sub.outer
+        tk.Label(sub, text="Bit 15 first; click a box to flip it.", bg=C["panel"], fg=C["text"],
                  font=F["small"], wraplength=COL_W - px(50), justify="left").pack(anchor="w")
         grid = tk.Frame(sub, bg=C["panel"])
         grid.pack(fill="x", pady=(6, 8))
@@ -257,20 +253,27 @@ class PowerLevelScreen(tk.Frame):
         self.feedback.pack(fill="x", pady=(4, 0))
         self.explain_btn = RetroButton(sub, "", self.show_explanation, kind="secondary",
                                        font=F["small"])
+
+        # hints, under the submit box (as in Level 1)
+        self.hint_panel = panel(right, "Stuck?", F, fill="x", pady=(8, 0))
+        self.t_hint = self.hint_panel.outer
+        self.hint_text = tk.Label(self.hint_panel, text="Hints help you find the method. "
+                                  "They don't cost points.", bg=C["panel"], fg=C["muted"],
+                                  font=F["small"], wraplength=COL_W - px(50), justify="left",
+                                  anchor="w")
+        self.hint_text.pack(fill="x")
+        self.hint_btn = RetroButton(self.hint_panel, "", self.next_hint, kind="secondary",
+                                    font=F["small"])
+        self.hint_btn.pack(fill="x", pady=(8, 0))
         self.next_btn = RetroButton(right, "", self.go_to_b, font=F["btn"])
 
         # ---- centre: view controls + the scope ------------------------------------------
         mid = tk.Frame(body, bg=C["bg"])
         mid.pack(side="left", fill="both", expand=True, padx=14)
+        if self.NOISY:
+            self._build_acquire(mid)
         tools = tk.Frame(mid, bg=C["bg"])
         tools.pack(fill="x", pady=(0, 8))
-        if self.NOISY:
-            self.dev_btns = {}
-            for d in ("standard", "protected"):
-                b = RetroButton(tools, d.upper(), lambda d=d: self.set_device(d),
-                                kind="secondary", font=F["small"])
-                b.pack(side="left", padx=(0, 6))
-                self.dev_btns[d] = b
         for text, cmd in (("ALL", lambda: self.set_zoom(0)), (">", lambda: self.pan_view(1)),
                           ("<", lambda: self.pan_view(-1)), ("+", lambda: self.set_zoom(self.zoom + 1)),
                           ("-", lambda: self.set_zoom(self.zoom - 1))):
@@ -282,6 +285,7 @@ class PowerLevelScreen(tk.Frame):
 
         scope_outer = tk.Frame(mid, bg=C["border"])
         scope_outer.pack(fill="both", expand=True)
+        self.t_scope = scope_outer
         scope = tk.Frame(scope_outer, bg=C["inset"])
         scope.pack(fill="both", expand=True, padx=3, pady=3)
         self.fig = Figure(figsize=(7, 5), dpi=100 * retro.UI["scale"], facecolor=C["inset"])
@@ -295,33 +299,35 @@ class PowerLevelScreen(tk.Frame):
             self.bits = [int(b) for b in self.guesses[-1]]
         self._refresh()
 
-    def _build_acquire(self, right, COL_W):
+    def _build_acquire(self, mid):
+        """Level 3: the acquisition controls, a compact strip above the plot
+        (the right column holds the submit box and the hints)."""
         F = self.F
-        acq = panel(right, "1 · Acquire traces", F, fill="x")
-        self.dev_lbl = tk.Label(acq, text="", bg=C["panel"], fg=C["amber"], font=F["smallb"],
-                                anchor="w")
-        self.dev_lbl.pack(fill="x")
+        acq = panel(mid, "1 · Acquire traces", F, fill="x", pady=(0, 8))
+        self.t_acq = acq.outer
         self.n_var = tk.IntVar(value=10)
-        hdr = tk.Frame(acq, bg=C["panel"])
-        hdr.pack(fill="x", pady=(4, 0))
-        tk.Label(hdr, text="Traces per batch (1-%d)" % cfg.L3_MAX_PER_BATCH, bg=C["panel"],
+        row1 = tk.Frame(acq, bg=C["panel"])
+        row1.pack(fill="x")
+        tk.Label(row1, text="Traces per batch (1-%d)" % cfg.L3_MAX_PER_BATCH, bg=C["panel"],
                  fg=C["text"], font=F["small"]).pack(side="left")
-        tk.Label(hdr, textvariable=self.n_var, bg=C["panel"], fg=C["amber"],
+        tk.Label(row1, textvariable=self.n_var, bg=C["panel"], fg=C["amber"], width=3,
                  font=F["stat"]).pack(side="right")
-        tk.Scale(acq, from_=1, to=cfg.L3_MAX_PER_BATCH, orient="horizontal",
+        tk.Scale(row1, from_=1, to=cfg.L3_MAX_PER_BATCH, orient="horizontal",
                  variable=self.n_var, showvalue=0, bg=C["amber"], troughcolor=C["inset"],
                  highlightthickness=0, bd=0, width=16, activebackground=C["amber_hi"],
-                 sliderrelief="raised", sliderlength=26, length=COL_W - px(50)).pack(
-            fill="x", pady=(6, 2))
-        self.acq_btn = RetroButton(acq, "> ACQUIRE", self.acquire, font=F["btn"])
-        self.acq_btn.pack(fill="x", pady=(6, 4))
-        row = tk.Frame(acq, bg=C["panel"])
-        row.pack(fill="x")
-        RetroButton(row, "CLEAR AVERAGE", self.clear_average, kind="secondary",
-                    font=F["small"]).pack(side="left", fill="x", expand=True)
-        self.single_btn = RetroButton(row, "", self.toggle_single, kind="secondary",
+                 sliderrelief="raised", sliderlength=26).pack(
+            side="left", fill="x", expand=True, padx=(12, 8))
+        row2 = tk.Frame(acq, bg=C["panel"])
+        row2.pack(fill="x", pady=(6, 0))
+        self.acq_btn = RetroButton(row2, "> ACQUIRE", self.acquire, font=F["btn"])
+        self.acq_btn.pack(side="left")
+        RetroButton(row2, "CLEAR AVERAGE", self.clear_average, kind="secondary",
+                    font=F["small"]).pack(side="left", padx=(8, 0))
+        self.single_btn = RetroButton(row2, "", self.toggle_single, kind="secondary",
                                       font=F["small"])
-        self.single_btn.pack(side="left", padx=(6, 0))
+        self.single_btn.pack(side="left", padx=(8, 0))
+        self.dev_lbl = tk.Label(row2, text="", bg=C["panel"], fg=C["amber"], font=F["smallb"])
+        self.dev_lbl.pack(side="right")
 
     # ------------------------------------------------------------ lab: actions
     def flip_bit(self, i):
@@ -336,20 +342,14 @@ class PowerLevelScreen(tk.Frame):
             cell.config(text=str(b), fg=C["amber_hi"] if b else C["dim"],
                         highlightbackground=C["amber"] if b else C["border"])
 
-    def set_device(self, d):
-        self.device = d
-        self._clamp_pan()                       # the protected trace is longer
-        self._refresh()
-
     def acquire(self):
-        st = self.dev[self.device]
+        st = self.acq
         n = min(int(self.n_var.get()), cfg.L3_MAX_TRACES - st["used"])
         if n <= 0:
             audio.play("wrong")
             return
-        protected = self.device == "protected"
         for _ in range(n):
-            tr = self.target.acquire_trace(cfg.L3_NOISE_SIGMA, protected)
+            tr = self.target.acquire_trace(cfg.L3_NOISE_SIGMA)
             st["sum"] = tr.copy() if st["sum"] is None else st["sum"] + tr
             st["count"] += 1
             st["used"] += 1
@@ -357,7 +357,7 @@ class PowerLevelScreen(tk.Frame):
         self._refresh()
 
     def clear_average(self):
-        st = self.dev[self.device]                 # the trace budget is NOT refunded
+        st = self.acq                              # the trace budget is NOT refunded
         st["sum"], st["count"], st["last"] = None, 0, None
         self._refresh()
 
@@ -367,7 +367,7 @@ class PowerLevelScreen(tk.Frame):
 
     def _trace_us(self):
         """Length of the trace on screen, in µs."""
-        n = len(self.target._clean[self.NOISY and self.device == "protected"])
+        n = len(self.target._clean[False])
         return (n - 1) * SAMPLE_US
 
     def _span(self):
@@ -396,9 +396,9 @@ class PowerLevelScreen(tk.Frame):
     def submit_bits(self):
         if self.bits_done:
             return
-        if self.NOISY and not self.dev["standard"]["count"]:
+        if self.NOISY and not self.acq["count"]:
             audio.play("wrong")
-            self.feedback.config(fg=C["warn"], text="Acquire some standard-lock traces first.")
+            self.feedback.config(fg=C["warn"], text="Acquire some traces first.")
             return
         guess = "".join(map(str, self.bits))
         if guess in self.guesses:
@@ -548,32 +548,24 @@ class PowerLevelScreen(tk.Frame):
         self.score_lbl.config(text=self._score_text())
         self._refresh_hint()
         if self.NOISY:
-            st = self.dev[self.device]
-            self.dev_lbl.config(text="%s  ·  %d / %d USED"
-                                % (self.device.upper(), st["used"], cfg.L3_MAX_TRACES))
+            st = self.acq
+            self.dev_lbl.config(text="%d / %d USED" % (st["used"], cfg.L3_MAX_TRACES))
             left = cfg.L3_MAX_TRACES - st["used"]
-            self.acq_btn.config(text="> ACQUIRE" if left else "BUDGET USED UP")
+            self.acq_btn.config(text="> ACQUIRE" if left else "ALL USED")
             self.acq_btn.set_enabled(left > 0)
             self.single_btn.config(text="HIDE SINGLE" if self.show_single else "SHOW SINGLE")
-            for d, b in self.dev_btns.items():
-                sel = d == self.device
-                b.config(bg=C["amber"] if sel else C["panel2"],
-                         fg="#1a1000" if sel else C["text"])
-                b._bg, b._fg = (C["amber"], "#1a1000") if sel else (C["panel2"], C["text"])
         self._draw()
 
     def _draw(self):
         ax = self.ax
         ax.clear()
         if self.NOISY:
-            st = self.dev[self.device]
-            title = "%s LOCK - AVERAGE OF %d TRACE%s" % (
-                self.device.upper(), st["count"], "" if st["count"] == 1 else "S")
+            st = self.acq
+            title = "AVERAGE OF %d TRACE%s" % (st["count"], "" if st["count"] == 1 else "S")
         else:
             title = "ONE POWER TRACE"
         style_axes(ax, title, "time (µs)", "supply current")
-        # the protected lock's trace is longer: it multiplies on every bit
-        n = len(self.target._clean[self.NOISY and self.device == "protected"])
+        n = len(self.target._clean[False])
         x = np.arange(n) * SAMPLE_US
         if self.NOISY:
             if not st["count"]:
@@ -645,20 +637,69 @@ class PowerLevelScreen(tk.Frame):
                  font=fnt or self.F["small"], wraplength=px(590), justify="left",
                  anchor="w").pack(fill="x", pady=pady)
 
-    def show_help(self):
-        body, close = self._modal("HOW TO PLAY", self.rules["lab_title"])
-        steps = [self.rules["brief"]]
-        if self.NOISY:
-            steps.append("Use ACQUIRE to collect traces (budget: %d per lock). The plot shows "
-                         "their average. Switch locks with the buttons above the plot."
-                         % cfg.L3_MAX_TRACES)
-        steps.append("Use the ZOOM buttons (+ / - and < >) above the plot to look closely. Click "
-                     "the 16 bit boxes to set your key, then SUBMIT KEY. You have 3 "
-                     "attempts worth 3, 2 and 1 points, and you'll only be told correct or "
-                     "incorrect. Afterwards you explain your method (7 points).")
-        for s in steps:
-            self._para(body, s)
-        RetroButton(body, "LET'S GO!", close, font=self.F["btn"]).pack(anchor="e", pady=(6, 0))
+    # ------------------------------------------------------------- the tour
+    def tour_ready(self):
+        return hasattr(self, "t_brief") and self.t_brief.winfo_exists()
+
+    def _tour_steps(self):
+        """The HOW TO PLAY tour (see tour.py), one card per panel."""
+        if not self.NOISY:                                   # Level 2: SPA
+            return [
+                (None, "Welcome back, attacker",
+                 "Same smart lock, new probe: this time you measure its power supply. "
+                 "Every operation the chip performs shows up as a block in the power "
+                 "trace.\n\nYour goal: read all 16 key bits from ONE trace."),
+                (self.t_brief, "How the lock works",
+                 "Every key bit starts with a square (S). A 1 bit adds a multiply (M), "
+                 "which takes 1.5 times as long. So a 0 bit is one short block and a "
+                 "1 bit is a square followed by a longer block."),
+                (self.t_specs, "Your tools",
+                 "How many samples a square, a multiply and the gap after each bit "
+                 "last. Use them to tell where each bit's segment starts and ends."),
+                (self.t_scope, "Read the trace",
+                 "This is the power trace, left to right in time: the first segment is "
+                 "bit 15. Block heights follow the data (the Hamming weight), not the key "
+                 "bit, so read the LENGTHS. Use the zoom buttons above the plot (+ / -, "
+                 "< > and ALL) to look closely."),
+                (self.t_sub, "Submit the key",
+                 "Click the 16 boxes to set each bit, then SUBMIT KEY. You get 3 "
+                 "attempts, worth 3, 2 and 1 points. You'll only be told correct or "
+                 "incorrect, and you can't submit the same wrong key twice."),
+                (self.t_hint, "Need help?",
+                 "Hints are here and don't cost points. Hint 1 is open now; hint 2 "
+                 "unlocks after a wrong attempt and hint 3 after a second one. You can "
+                 "replay this tour from \"How to play\" at the top."),
+            ]
+        return [                                             # Level 3: SNR
+            (None, "Welcome back, attacker",
+             "The same lock and the same power probe, but now the measurements are "
+             "noisy: one trace is buried in noise as large as the signal.\n\nYour goal: "
+             "read all 16 key bits from the AVERAGE of many traces."),
+            (self.t_brief, "Why averaging works",
+             "The lock does exactly the same work on every run, so its signal repeats. "
+             "The noise is random and different every time, so averaging shrinks it "
+             "and raises the signal-to-noise ratio (SNR)."),
+            (self.t_specs, "Your tools",
+             "How many samples a square, a multiply and the gap after each bit last, "
+             "the same as in Level 2."),
+            (self.t_acq, "Step 1 · Acquire",
+             "Set the batch size with the slider and press ACQUIRE. You have %d "
+             "traces in total. CLEAR AVERAGE starts the average again (used traces "
+             "don't come back) and SHOW / HIDE SINGLE toggles the latest single trace."
+             % cfg.L3_MAX_TRACES),
+            (self.t_scope, "Read the average",
+             "The bright line is the average of every trace so far; the faint one is "
+             "the latest single trace. As the average gets cleaner, the S and S+M "
+             "segments appear: read them as in Level 2. Use the zoom buttons above "
+             "the plot to look closely."),
+            (self.t_sub, "Step 2 · Submit the key",
+             "Click the 16 boxes to set each bit, then SUBMIT KEY. You get 3 attempts, "
+             "worth 3, 2 and 1 points, and you'll only be told correct or incorrect."),
+            (self.t_hint, "Need help?",
+             "Hints are here and don't cost points. Hint 1 is open now; hint 2 unlocks "
+             "after a wrong attempt and hint 3 after a second one. You can replay this "
+             "tour from \"How to play\" at the top."),
+        ]
 
     def _key_boxes(self, parent, bg):
         """The key as 16 boxes with S / SM under each bit."""

@@ -164,7 +164,7 @@ if __name__ == "__main__":
     print(f"  1 trace : {trace_success(cfg.L2_NOISE_SIGMA, 1):6.1%}")
 
     print(f"\nLEVEL 3 - full key from averaged traces (sigma = {cfg.L3_NOISE_SIGMA})")
-    for n in (1, 5, 10, 20, 30, 45, 60, 100, cfg.L3_MAX_TRACES):
+    for n in sorted({1, 5, 10, 20, 30, 45, 60, cfg.L3_MAX_TRACES}):
         print(f"  {n:3d} traces: {trace_success(cfg.L3_NOISE_SIGMA, n):6.1%}")
 
     print("\nPROTECTED device (should stay near 0% no matter how many traces)")

@@ -42,7 +42,7 @@ LEVELS = [
     ("intro", "INTRODUCTION"),
     ("level1", "LEVEL 1: TIMING"),
     ("level2", "LEVEL 2: SPA"),
-    ("level3", "LEVEL 3: SPA ADVANCED"),
+    ("level3", "LEVEL 3: SNR"),
     ("review", "REVIEW"),
 ]
 LEVEL_IDS = [lid for lid, _ in LEVELS]
@@ -87,7 +87,7 @@ HARD_LEVELS = ("level1", "level2", "level3")
 HARD_S_RANGE = (132, 156)            # µs, whole numbers
 HARD_RATIO_RANGE = (1.23, 1.45)      # M = ratio x S, two decimals
 HARD_NOISE = 1.2                     # +20% noise on every level
-HARD_SECONDS = {"level1": 10, "level2": 60, "level3": 90}   # each hard level's clock
+HARD_SECONDS = {"level1": 10, "level2": 45, "level3": 60}   # each hard level's clock
 
 
 def hard_specs(seed):

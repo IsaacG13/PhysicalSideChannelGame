@@ -53,7 +53,7 @@ MESSAGE_MAX_W = 196          # long messages wrap so they stay clear of the boar
 BOTTOM_FROM_EDGE = 11        # the SEED / NEW GAME row sits this far above the bottom
 DEV_Y = 40                   # DEV MODE toggle (right edge, beside "ATTACK!")
 HARD_DEV_Y = 62              # ... in hard mode, below the longer title
-SPECS_ABOVE_TABLE = 34       # hard mode: the device-specs box, above the board
+SPECS_ABOVE_TABLE = 44       # hard mode: the device-specs box, above the board
 FRAME_MS = 275               # animation step (trophy sparkle); the LED blinks every 2
 ESC_HINT_Y = 58              # "press esc ..." hint (right edge, above the board)
 ESC_HINT = ["PRESS ESC WHEN IN", "A LEVEL TO OPEN", "THE AUDIO MENU"]
@@ -217,7 +217,7 @@ class MenuScreen(tk.Frame):
                             outline=INK, shadow=AMBER_DK, shadow_offset=2)
         if self.hard:
             x = TITLE_X                    # "ATTACK! -HARD": hyphen tight on HARD
-            for part, gap in (("ATTACK!", 9), ("-", 3), ("HARD", 0)):
+            for part, gap in (("ATTACK!", 5), ("-", 3), ("HARD", 0)):
                 pixelfont.draw_text(buf, x, TITLE_Y2, part, RED, scale=3,
                                     outline=INK, shadow=RED_DK, shadow_offset=2)
                 x += pixelfont.text_size(part, scale=3)[0] + gap

@@ -46,9 +46,9 @@ HARD_TEXT = (
     "challenges with:\n\n"
     "  - time-constrained levels\n"
     "  - one attempt, no hints\n"
-    "  - no briefing or device specs:\n"
-    "    S and M are seeded, so note\n"
-    "    them down from the menu\n"
+    "  - no briefing or device specs: S and M\n"
+    "    are seeded, so note them down from\n"
+    "    the menu\n"
     "  - 20% more noise\n\n"
     "Clear all three to win a trophy. Your normal progress is kept and may "
     "be returned to from the main menu."
@@ -112,10 +112,10 @@ class CongratsScreen(tk.Frame):
             self.hard_form = tk.Frame(self.canvas, bg=C["bg"])
             hb = panel(self.hard_form, None, F, fill="both", expand=True)
             hb.outer.config(bg=C["bad"])
-            pixel_label(hb, "HARD MODE", zoom=3, color="bad", bg="panel",
+            pixel_label(hb, "HARD MODE", zoom=4, color="bad", bg="panel",
                         shadow=None).pack(anchor="w")
-            tk.Label(hb, text=HARD_TEXT, bg=C["panel"], fg=C["text"], font=F["small"],
-                     justify="left", wraplength=px(300)).pack(anchor="w", pady=(8, 12))
+            tk.Label(hb, text=HARD_TEXT, bg=C["panel"], fg=C["text"], font=F["body"],
+                     justify="left", wraplength=px(430)).pack(anchor="w", pady=(10, 12))
             RetroButton(hb, "PLAY HARD MODE >" if self.save.hard_unlocked
                         else "UNLOCK HARD MODE >", self.app.enter_hard_mode, kind="bad",
                         font=F["btn"]).pack(anchor="w")

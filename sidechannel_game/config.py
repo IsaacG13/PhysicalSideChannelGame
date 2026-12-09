@@ -53,7 +53,7 @@ AMPLITUDE_PER_HW_BIT = 1.0   # current units per set bit in the processed word
 
 L2_NOISE_SIGMA = 2.0     # SNR = 16 / 2  = 8   (readable by eye)
 L3_NOISE_SIGMA = 16.0    # SNR = 16 / 16 = 1   (unreadable until averaged)
-L3_MAX_TRACES = 200      # acquisition budget per device in Level 3
+L3_MAX_TRACES = 100      # acquisition budget in Level 3
 L3_MAX_PER_BATCH = 50    # largest single "Acquire" click
 
 # ----------------------------------------------------------------------------

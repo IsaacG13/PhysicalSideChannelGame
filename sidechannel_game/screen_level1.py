@@ -62,13 +62,14 @@ import progress
 import question_pools
 import retro
 from retro import C, Pips, RetroButton, font, panel, px, style_axes, topbar
+from tour import TourMixin
 
 BIT_MAX = g.points_for_attempt(1)            # 3 points for the bit count
 SA_MAX = progress.MAX_SCORES["level1b"]      # 7 for the written answer
 COL_W_BASE = 290            # width of the left and right columns (96-DPI pixels)
 
 
-class Level1Screen(tk.Frame):
+class Level1Screen(TourMixin, tk.Frame):
     def __init__(self, master, app, part="a"):
         super().__init__(master, bg=C["bg"])
         self.app, self.save, self.F = app, app.save, app.fonts
@@ -175,7 +176,7 @@ class Level1Screen(tk.Frame):
         self._clear()
         F = self.F
         COL_W = px(COL_W_BASE)
-        self._title("Count the 1 bits in the secret key")
+        self._title("Count the 1 Bits in the Secret Key")
         self.help_btn.grid()
         if not self.review:
             self.restart_btn.grid()
@@ -204,8 +205,8 @@ class Level1Screen(tk.Frame):
         specs = panel(left, "Known device specs", F, fill="x", pady=(8, 0))
         self.t_specs = specs.outer
         for k, v in [("Key length", "%d bits" % g.KEY_BITS),
-                     ("Square  t_S", "%.1f µs" % g.T_S_US),
-                     ("Multiply t_M", "1.5 × t_S"),
+                     ("Square  S", "%.1f µs" % g.T_S_US),
+                     ("Multiply M", "1.5 × S"),
                      ("Jitter", "random")]:
             row = tk.Frame(specs, bg=C["panel"])
             row.pack(fill="x", pady=2)
@@ -339,7 +340,7 @@ class Level1Screen(tk.Frame):
                 self.guess_var.set(str(self.guesses[-1]))
             self.guess.config(state="disabled")
         self._refresh()
-        if not self.save.flag("level1_tour_seen") and not self.bits_done:
+        if not self.save.flag(self.TOUR_FLAG) and not self.bits_done:
             self.after(450, self.start_tour)
 
     # ------------------------------------------------------------ lab: hints
@@ -382,6 +383,11 @@ class Level1Screen(tk.Frame):
                                    % (self._hint_view + 1, g.HINTS[self._hint_view]))
 
     # ------------------------------------------------------- lab: the tour
+    TOUR_FLAG = "level1_tour_seen"
+
+    def tour_ready(self):
+        return hasattr(self, "t_brief") and self.t_brief.winfo_exists()
+
     def _tour_steps(self):
         return [
             (None, "Welcome, attacker",
@@ -396,7 +402,8 @@ class Level1Screen(tk.Frame):
              "take. Keep them in mind."),
             (self.t_meas, "Step 1 · Measure",
              "Pick how many runs to time, then press Run batch. You can run up to "
-             "%d batches. More runs give a more reliable answer." % g.MAX_BATCHES),
+             "%d batches. More runs give a more reliable answer. Try to challenge yourself "
+             "by using as few as possible." % g.MAX_BATCHES),
             (self.t_scope, "Read the results",
              "Each dot is one run. Random jitter makes the dots scatter, so one run "
              "isn't enough. The white line is the running mean: it settles down as you "
@@ -414,105 +421,6 @@ class Level1Screen(tk.Frame):
              "after a wrong attempt and hint 3 after a second one. You can replay this "
              "tour from \"How to play\" at the top."),
         ]
-
-    def start_tour(self):
-        if not hasattr(self, "t_brief") or not self.t_brief.winfo_exists():
-            return                                  # not in the lab view
-        self.end_tour()
-        self.save.set_flag("level1_tour_seen")
-        steps = [s for s in self._tour_steps() if s[0] is None or s[0].winfo_ismapped()]
-        self.tour = {"i": 0, "steps": steps, "card": None, "hl": None}
-        self._tour_show()
-
-    def end_tour(self):
-        t = self.tour
-        if not t:
-            return
-        self.tour = None
-        if t["hl"] is not None:
-            try:
-                t["hl"].config(bg=C["border"])
-            except tk.TclError:
-                pass
-        if t["card"] is not None:
-            try:
-                t["card"].destroy()
-            except tk.TclError:
-                pass
-
-    def _tour_move(self, d):
-        i = self.tour["i"] + d
-        if i >= len(self.tour["steps"]):
-            self.end_tour()
-            return
-        self.tour["i"] = max(0, i)
-        self._tour_show()
-
-    def _tour_show(self):
-        t, F = self.tour, self.F
-        if t["hl"] is not None:
-            t["hl"].config(bg=C["border"])
-        if t["card"] is not None:
-            t["card"].destroy()
-        target, title, text = t["steps"][t["i"]]
-        n = len(t["steps"])
-        if target is not None:
-            target.config(bg=C["warn"])             # bright border = highlighted panel
-        t["hl"] = target
-
-        W = px(360)
-        card = tk.Frame(self, bg=C["warn"])
-        t["card"] = card
-        inner = tk.Frame(card, bg=C["panel2"])
-        inner.pack(fill="both", expand=True, padx=3, pady=3)
-        pad = tk.Frame(inner, bg=C["panel2"])
-        pad.pack(fill="both", expand=True, padx=16, pady=14)
-        tk.Label(pad, text="HOW TO PLAY  ·  %d / %d" % (t["i"] + 1, n), bg=C["panel2"],
-                 fg=C["warn"], font=F["label"]).pack(anchor="w")
-        tk.Label(pad, text=title, bg=C["panel2"], fg=C["text"], font=F["h2"]).pack(
-            anchor="w", pady=(4, 6))
-        tk.Label(pad, text=text, bg=C["panel2"], fg=C["text"], font=F["small"],
-                 wraplength=W - px(50), justify="left").pack(anchor="w")
-        dots = Pips(pad, n, bg=C["panel2"], size=9, gap=4)
-        dots.pack(anchor="w", pady=(12, 0))
-        dots.set(t["i"] + 1, on="warn", off="dim")
-        row = tk.Frame(pad, bg=C["panel2"])
-        row.pack(fill="x", pady=(10, 0))
-        last = t["i"] == n - 1
-        RetroButton(row, "LET'S GO!" if last else "NEXT >", lambda: self._tour_move(1),
-                    font=F["smallb"]).pack(side="right")
-        if t["i"] > 0:
-            RetroButton(row, "< BACK", lambda: self._tour_move(-1), kind="secondary",
-                        font=F["small"]).pack(side="right", padx=6)
-        if not last:
-            skip = tk.Label(row, text="Skip tour", bg=C["panel2"], fg=C["muted"],
-                            font=F["small"], cursor="hand2")
-            skip.pack(side="left")
-            skip.bind("<Button-1>", lambda e: self.end_tour())
-
-        # place the card beside the highlighted panel
-        self.update_idletasks()
-        cw, ch = self.winfo_width(), self.winfo_height()
-        card.place(x=0, y=0, width=W)
-        card.update_idletasks()
-        h = card.winfo_reqheight()
-        if target is None:
-            x, y = (cw - W) // 2, (ch - h) // 2
-        else:
-            tx = target.winfo_rootx() - self.winfo_rootx()
-            ty = target.winfo_rooty() - self.winfo_rooty()
-            tw, th = target.winfo_width(), target.winfo_height()
-            if tx + tw / 2 < cw * 0.3:              # left column -> card on its right
-                x, y = tx + tw + 16, ty
-            elif tx + tw / 2 > cw * 0.7:            # right column -> card on its left
-                x, y = tx - W - 16, ty
-            elif th > ch * 0.4:                     # big centre panel -> inside it
-                x, y = tx + tw - W - 20, ty + 20
-            else:                                   # small centre element -> below it
-                x, y = tx + (tw - W) // 2, ty + th + 16
-            y = max(10, min(y, ch - h - 10))
-        card.place(x=x, y=y, width=W)
-        card.lift()
 
     # ------------------------------------------------------- lab: actions
     def run_batch(self):
