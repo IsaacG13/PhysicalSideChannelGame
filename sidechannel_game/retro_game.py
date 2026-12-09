@@ -156,13 +156,6 @@ class App:
         """Open a level, or one part of Levels 1-3 ("level1a" = trace
         challenge, "level1b" = short response). retry_seed: the new seed after
         a retry from the menu (shown in the level)."""
-        if self.save.is_closed(level_id):
-            # full marks are final (e.g. "CONTINUE TO LEVEL 1B" when 1B is
-            # already perfect): back to the menu instead
-            from progress import level_name
-            self.show_menu(message="%s IS ALREADY COMPLETE\nWITH FULL MARKS"
-                           % level_name(level_id).split(" - ")[0])
-            return
         if level_id == "intro":
             from screen_intro import IntroScreen
             self._swap(lambda parent: IntroScreen(parent, self))

@@ -118,7 +118,7 @@ def check_question_pools():
                 if any(met for _, met, _, _ in qp.score(q, ans)):
                     problems.append("%s question %d: junk answer scores: %s..."
                                     % (lid, i, ans[:40]))
-    for name, pages, slots in (("intro", intro_content.PAGES, 2),
+    for name, pages, slots in (("intro", intro_content.PAGES, 4),
                                ("review", review_content.PAGES, 6)):
         tf = [p["tf"] for p in pages if "tf" in p]
         if len(tf) != slots:

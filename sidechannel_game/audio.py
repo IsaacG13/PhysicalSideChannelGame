@@ -76,7 +76,7 @@ def init(root, save):
     try:
         pygame.mixer.init()
         for name, filename in SOUND_FILES.items():
-            snd = pygame.mixer.Sound(os.path.join(SOUND_DIR, filename))
+            snd = _trim_silence(pygame.mixer.Sound(os.path.join(SOUND_DIR, filename)))
             snd.set_volume(SFX_VOLUME.get(name, 0.7))
             _state["sounds"][name] = snd
         pygame.mixer.music.load(os.path.join(SOUND_DIR, MUSIC_FILE))
@@ -92,6 +92,26 @@ def init(root, save):
     if save.setting("music"):
         set_music(True, fade_in=False)
     root.after(TICK_MS, _tick)
+
+
+def _trim_silence(snd, threshold=0.02, keep_ms=5):
+    """Cut the quiet lead-in off a sound effect so it plays the moment it is
+    triggered (correct.mp3 starts with ~0.7 s of near silence). Needs numpy;
+    without it the sound is used as it is."""
+    try:
+        import numpy as np
+        arr = pygame.sndarray.array(snd)
+        level = np.abs(arr.astype(np.int32))
+        if level.ndim > 1:
+            level = level.max(axis=1)
+        loud = np.nonzero(level > threshold * max(1, int(level.max())))[0]
+        rate = pygame.mixer.get_init()[0]
+        start = max(0, int(loud[0]) - rate * keep_ms // 1000) if len(loud) else 0
+        if start == 0:
+            return snd
+        return pygame.sndarray.make_sound(np.ascontiguousarray(arr[start:]))
+    except Exception:
+        return snd
 
 
 def _measure_music():

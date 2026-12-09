@@ -9,7 +9,7 @@ True/false pages hold a POOL of questions (see intro_content.py): each visit
 one is picked at random per page, never the one the player got last time.
 The Review level (screen_review.py) reuses this screen with its own content.
 
-Scoring: each true/false question is worth TF_POINTS (5) points, unless its
+Scoring: each true/false question is worth TF_POINTS (2.5) points, unless its
 page sets its own "points" (the Review does: 1 or 2 per question). Pressing
 FINISH on the last page scores the level; below progress.PASS_FRACTION (70%)
 the level is failed and must be played again before Level 1 unlocks.
@@ -36,7 +36,7 @@ import retro
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG_W, FIG_H = 560, 340          # size of the figure area in pixels
-TF_POINTS = 5                    # points per true/false question
+TF_POINTS = 2.5                  # points per true/false question (4 x 2.5 = 10)
 
 
 # =============================================================================
@@ -254,8 +254,12 @@ class IntroScreen(tk.Frame):
         self.pages = self.content()
         # Replaying after full marks is practice (nothing recorded). Replaying a
         # passed level without full marks keeps whichever score is better.
-        self.practice = self.save.is_perfect(self.LEVEL_ID, real=True)
+        # The Review with full marks opens READ-ONLY: every answer shown, nothing
+        # recorded. (The Introduction never closes, so it is replayed instead.)
+        self.review = self.save.is_closed(self.LEVEL_ID)
+        self.practice = self.review or self.save.is_perfect(self.LEVEL_ID, real=True)
         self.replay = not self.practice and self.save.is_complete(self.LEVEL_ID, real=True)
+        picks = self.save.data["levels"].get(self.LEVEL_ID, {}).get("tf_picks", {})
         self.index = 0
         self.tf_results = {}                             # page index -> answered correctly?
         self._images = []                                # keep PhotoImages alive
@@ -266,12 +270,17 @@ class IntroScreen(tk.Frame):
                 pool = page["tf"] if isinstance(page["tf"], list) else [page["tf"]]
                 key = "tf_%s_%d" % (self.LEVEL_ID, i)
                 self.tf_pool[i] = pool
-                self.tf_idx[i] = self.save.pick_question(key, len(pool))
+                if self.review:                          # the question that was answered
+                    self.tf_idx[i] = int(picks.get(str(i), 0)) % len(pool)
+                    self.tf_results[i] = True            # full marks: all were right
+                else:
+                    self.tf_idx[i] = self.save.pick_question(key, len(pool))
                 self.tf[i] = pool[self.tf_idx[i]]
 
         _, right = topbar(self, self.F, self.KICKER, self.SUBTITLE, self.app.show_menu)
         if self.practice or self.replay:
-            tk.Label(right, text="REPLAY: RECORD NOT CHANGED" if self.practice
+            tk.Label(right, text="REVIEW: READ ONLY" if self.review
+                     else "REPLAY: RECORD NOT CHANGED" if self.practice
                      else "REPLAY: YOUR BEST SCORE IS KEPT", bg=C["bg"], fg=C["muted"],
                      font=self.F["label"]).pack(anchor="e")
         self.page_lbl = tk.Label(right, text="", bg=C["bg"], fg=C["text"], font=self.F["bodyb"])
@@ -310,7 +319,7 @@ class IntroScreen(tk.Frame):
         self.pips.set(self.index + 1, on="amber", off="dim")
         self.back_btn.set_enabled(self.index > 0)
         self.next_btn.config(text="FINISH" if last else "NEXT >")
-        self.next_btn.sound = None if last else "click"   # FINISH plays pass / fail
+        self.next_btn.sound = "click"            # FINISH clicks too, then plays pass / fail
         self._refresh_next()
 
     def _render_reading(self, page):
@@ -364,7 +373,7 @@ class IntroScreen(tk.Frame):
         self.feedback.pack(pady=(24, 6))
         if self.index in self.tf_results:                # already answered (came back)
             self._show_feedback(self.tf_results[self.index])
-        if self.save.dev_mode:                           # developer mode: browse the pool
+        if self.save.dev_mode and not self.review:       # developer mode: browse the pool
             pool = self.tf_pool[self.index]
             RetroButton(box, "DEV: NEXT QUESTION  (%d / %d)"
                         % (self.tf_idx[self.index] + 1, len(pool)), self._dev_next_tf,
@@ -428,12 +437,15 @@ class IntroScreen(tk.Frame):
             best = self.save.result(self.LEVEL_ID, real=True)
             if not (progress.passed(score, max_score) and score > best[0]):
                 audio.play("click")
-                self.app.show_menu(message="%d/%d - YOUR BEST SCORE OF %d/%d IS KEPT"
-                                   % (score, max_score, best[0], best[1]), seconds=5)
+                fp = progress.fmt_points
+                self.app.show_menu(message="%s/%s - YOUR BEST SCORE OF %s/%s IS KEPT"
+                                   % (fp(score), fp(max_score), fp(best[0]), fp(best[1])),
+                                   seconds=5)
                 return
         if progress.passed(score, max_score):
             self.save.mark_complete(self.LEVEL_ID, tf_correct=correct, tf_total=total,
-                                    score=score, max_score=max_score)
+                                    score=score, max_score=max_score,
+                                    tf_picks={str(i): n for i, n in self.tf_idx.items()})
             audio.play("correct")
             self.after_pass()
         else:

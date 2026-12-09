@@ -105,25 +105,37 @@ automatically.
     it and takes you straight to part B. Three wrong attempts fail it and give you a
     **new seed**, so the key can't be brute-forced by replaying.
   - **Level XB - Short response:** explain your reasoning in writing (7 points). It
-    unlocks once part A is passed, and needs **70%** (5 of 7) to pass.
-- **Unlocking:** the next level unlocks when both parts are passed. The Introduction
-  and the Review are single parts.
+    unlocks once part A is passed, and needs **70%** (5 of 7) to pass. A short
+    response finished on the results screen without full marks has a TRY AGAIN
+    button: it erases that attempt and starts again with a different question.
+- **Unlocking:** the next level unlocks when both parts are passed, or when part B
+  was failed but the level total still reaches 70% (7 of 10), e.g. 3 + 4. Retrying
+  part A for more points can therefore make up for a weak short response; the menu
+  then shows part B as "LEVEL PASSED". The Introduction and the Review are single
+  parts.
 - **Retrying:** in the pop-up, a part that was passed without full marks, or failed,
   shows a red circular arrow. Click it once to see "Retry level? This will erase your
   previous attempt", and click it again to reset the part and start it. Retrying a
   trace challenge scrambles the seed; retrying a short response draws a different
-  question. A part with full marks shows a green check mark instead, and can't be
-  played again: full marks are final. Clicking the name of a part without full marks
-  asks for the same confirmation.
+  question. A part with full marks shows a green check mark instead: full marks are
+  final. Clicking the name of a part without full marks asks for the same
+  confirmation.
+- **Reviewing:** a level or part with full marks opens READ-ONLY, so students can
+  look back at their work: the solved trace challenge (its trace, the answer, SEE
+  THE ANSWER), the short-answer question with their submitted answer and its marks,
+  or the Review's questions with their answers. Nothing can be changed or recorded.
 - **Replaying:** the Introduction can always be replayed (with full marks it is
   practice and nothing is recorded). A passed Introduction or Review without full
   marks can be replayed, and only a better score replaces the old one. The Review
-  with full marks can't be entered again.
+  with full marks opens read-only.
+- **Zoom (Levels 2 and 3):** 1x shows the whole trace, 2x a 2500 µs window, 3x
+  1500 µs and 4x 750 µs. The < and > buttons jump a whole window, so the view always
+  lines up with multiples of the window (at 3x: 0-1500, 1500-3000, ... µs).
 - **Explanations:** after submitting a short response, SEE FULL EXPLANATION shows the
   question you answered and a model answer to that exact question (nothing about the
   trace challenge's answer, which is shown in part A with SEE THE ANSWER).
 - **Scoring:**
-  - Introduction: 5 points per true/false question (10 in total, 70% to pass).
+  - Introduction: 2.5 points per true/false question (4 questions, 10 in total, 3 of 4 to pass).
   - Levels 1-3: 3 for the trace challenge + 7 for the short response (10 in total).
   - Review: 1 point for each of the two Level 1 true/false questions and 2 points for
     each of the four Level 2 / 3 questions (10 in total, 7 to pass).
@@ -131,7 +143,7 @@ automatically.
   a row:
   - Levels 1-3: one short-answer question from a pool of 5 per level. The question
     stays the same if you leave and come back, until you submit.
-  - Introduction: each of the 2 true/false pages draws from a pool of 4 (8 in total).
+  - Introduction: each of the 4 true/false pages draws from a pool of 4 (16 in total).
   - Review: each of the 6 true/false pages draws from a pool of 4 (24 in total).
     Questions 1-2 are about Level 1, 3-4 about Level 2 and 5-6 about Level 3.
 - **Finishing:** when every level is passed, the padlock on the main menu opens and
@@ -148,7 +160,10 @@ automatically.
   level and gives full points for every level and part not yet really played, so
   the lock opens. Anything played while it is on is recorded as usual. Short-response
   and true/false pages get a red DEV: NEXT QUESTION button that steps through the
-  whole question pool. It will be removed later.
+  whole question pool. While it is on, a DEV TOOLS button next to it opens a panel
+  for setting the score of every part by hand (written to the save as real
+  results; 0 erases a part) and for jumping to the congratulations screen. It will
+  be removed later.
 - **Saving:** progress, scores and the seed are saved automatically.
 
 ### Command-line options
@@ -185,6 +200,7 @@ All code lives in `sidechannel_game/`:
 | `game_with_hints.py` | Level 1 simulation, hints and short-answer scoring |
 | `screen_power.py`, `power_rules.py` | Levels 2 and 3: parts A and B, and their text and hints |
 | `screen_congrats.py` | The congratulations screen after the Review (perfect run or challenge) |
+| `dev_tools.py` | Developer mode only: set scores by hand, jump to the congratulations screen |
 | `config.py` | Tunable numbers: key, timing jitter, batch sizes, attempts, power-trace model |
 | `sim.py` | Power-trace model for Levels 2 and 3 |
 | `progress.py` | Save file, scores, pass mark, unlocking |

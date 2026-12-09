@@ -56,6 +56,29 @@ PAGES = [
         "figure": "leak",
     },
     {
+        "title": "CHECK YOURSELF",
+        "tf": [     # section 1: side channels and leakage
+            {"statement": "A side channel is an unintended signal, such as time or power, "
+                          "that a device gives off while it works.",
+             "answer": True,
+             "explanation": "Time, power draw and radio emissions are all side channels."},
+            {"statement": "A side-channel attacker needs to see the key or the program "
+                          "code to recover the key.",
+             "answer": False,
+             "explanation": "Measurements are enough: the attacker only watches time, "
+                            "power or emissions."},
+            {"statement": "A measurement leaks only if it depends on the secret.",
+             "answer": True,
+             "explanation": "If the measurement looks the same for every key, there is "
+                            "nothing to learn from it."},
+            {"statement": "Side channels are a software bug, so they can't happen on a "
+                          "chip running correct code.",
+             "answer": False,
+             "explanation": "They come from physics: correct code still takes time and "
+                            "draws power, and both can depend on the key."},
+        ],
+    },
+    {
         "title": "THE TARGET: A SMART LOCK",
         "text": [
             "The lock proves who it is using **modular exponentiation**. It scans its "
@@ -69,14 +92,13 @@ PAGES = [
     },
     {
         "title": "CHECK YOURSELF",
-        "tf": [     # section 1: hardware security, side channels, square-and-multiply
+        "tf": [     # section 2: hardware security, square-and-multiply
             {"statement": "A multiply happens on every key bit.",
              "answer": False,
              "explanation": "The multiply happens only when the key bit is 1."},
-            {"statement": "A side channel is an unintended signal, such as time or power, "
-                          "that a device gives off while it works.",
+            {"statement": "For every key bit, the lock starts with a square.",
              "answer": True,
-             "explanation": "Time, power draw and radio emissions are all side channels."},
+             "explanation": "Every bit costs a square (S); a 1 bit adds a multiply (M)."},
             {"statement": "If the math of a cipher is unbreakable, the chip running it "
                           "cannot leak the key.",
              "answer": False,
@@ -88,17 +110,56 @@ PAGES = [
         ],
     },
     {
-        "title": "THE LEAKAGE MODEL",
+        "title": "WHAT IS A LEAKAGE MODEL?",
         "text": [
-            "Every operation draws supply current. In this game the height of a block "
-            "is proportional to the **Hamming weight** of the data being processed: "
-            "the number of 1 bits in the 32-bit word.",
+            "A **leakage model** is the attacker's rule for how the data inside a chip "
+            "turns into something measurable. It answers the question: if the chip is "
+            "working on this value, what should the measurement look like?",
+            "It comes from how chips are built. Every bit is stored as a voltage, and "
+            "storing or changing a 1 means charging a tiny capacitor, which pulls "
+            "current from the supply. More 1 bits, or more bits that change, means "
+            "more current.",
+            "Two common models: the **Hamming weight** model (power follows the number "
+            "of 1 bits in a value) and the **Hamming distance** model (power follows the "
+            "number of bits that flip when one value replaces another).",
+        ],
+        "figure": "leak",
+    },
+    {
+        "title": "THE LEAKAGE MODEL IN THIS GAME",
+        "text": [
+            "This game uses the **Hamming weight** model. Every operation draws supply "
+            "current, and the height of its block is proportional to the number of 1 "
+            "bits in the 32-bit word being processed.",
             "Random 32-bit words have an average Hamming weight of 16, so a typical "
-            "block is about 16 units tall.",
-            "You will see these blocks on an oscilloscope-style plot: one block per "
-            "operation.",
+            "block is about 16 units tall, and the height jumps around with the data.",
+            "A model also tells you what does NOT leak. The height depends on the "
+            "data, not on the key bit, so you will read the key from something else: "
+            "the length of each block on the oscilloscope-style plot.",
         ],
         "figure": "hamming",
+    },
+    {
+        "title": "CHECK YOURSELF",
+        "tf": [     # section 3: leakage models
+            {"statement": "The Hamming weight of a word is the number of 1 bits in it.",
+             "answer": True,
+             "explanation": "For example 1011 has a Hamming weight of 3."},
+            {"statement": "A leakage model describes how the data a chip processes "
+                          "affects what an attacker can measure.",
+             "answer": True,
+             "explanation": "It links the values inside the chip to the time or power "
+                            "you observe."},
+            {"statement": "In the Hamming weight model, a word with more 1 bits draws "
+                          "less power.",
+             "answer": False,
+             "explanation": "More 1 bits means more charged bits, so more power."},
+            {"statement": "The Hamming distance model counts the bits that flip when one "
+                          "value replaces another.",
+             "answer": True,
+             "explanation": "Hamming weight counts the 1s in a value; Hamming distance "
+                            "counts the bits that change between two values."},
+        ],
     },
     {
         "title": "SPA AND SNR",
@@ -114,7 +175,7 @@ PAGES = [
     },
     {
         "title": "CHECK YOURSELF",
-        "tf": [     # section 2: leakage model, SPA, SNR
+        "tf": [     # section 4: SPA, SNR
             {"statement": "Simple power analysis can sometimes recover a key from a "
                           "single trace.",
              "answer": True,
@@ -130,9 +191,9 @@ PAGES = [
              "answer": False,
              "explanation": "Low SNR means the noise buries the signal, so you need extra "
                             "tricks such as averaging."},
-            {"statement": "The Hamming weight of a word is the number of 1 bits in it.",
+            {"statement": "SPA reads a 0 bit from a short block (a square on its own).",
              "answer": True,
-             "explanation": "A random 32-bit word has 16 ones on average."},
+             "explanation": "S alone is a 0; S followed by M is a 1."},
         ],
     },
 ]

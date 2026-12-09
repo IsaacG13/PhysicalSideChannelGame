@@ -246,6 +246,20 @@ class MenuScreen(tk.Frame):
         color = AMBER_HI if hot else (BAD if on else MUTED)
         pixelfont.draw_text(buf, x, DEV_Y, label, color)
         self.hit.append(("dev", None, bx0, by0, bx1, by1))
+        if on:                                   # DEV TOOLS: set scores, see congrats
+            label = "DEV TOOLS"
+            hot = self.hover_icon == "devtools"
+            tw, th = pixelfont.text_size(label)
+            x = bx0 - 6 - tw
+            tx0, ty0, tx1, ty1 = x - 3, DEV_Y - 3, x + tw + 2, DEV_Y + th + 2
+            buf[ty0:ty1 + 1, tx0:tx1 + 1] = (60, 14, 22)
+            edge = AMBER if hot else BAD
+            buf[ty0, tx0:tx1 + 1] = edge
+            buf[ty1, tx0:tx1 + 1] = edge
+            buf[ty0:ty1 + 1, tx0] = edge
+            buf[ty0:ty1 + 1, tx1] = edge
+            pixelfont.draw_text(buf, x, DEV_Y, label, AMBER_HI if hot else BAD)
+            self.hit.append(("devtools", None, tx0, ty0, tx1, ty1))
 
     def _draw_level(self, buf, i, lid, name):
         y = LIST_Y + i * LIST_PITCH
@@ -349,7 +363,8 @@ class MenuScreen(tk.Frame):
             if locked:
                 score += "  LOCKED"
             elif self.save.is_failed(sub):
-                score += "  FAILED"
+                # failed on its own, but the level total still reaches 70%
+                score += "  LEVEL PASSED" if self.save.made_up(p["lid"]) else "  FAILED"
             pixelfont.draw_text(buf, x0 + 18, y + 9, score,
                                 (112, 104, 150) if locked else (AMBER if selected else MUTED))
             self.hit.append(("p_sub", i, x0 + 3, y - 3, ix - 3, y + 16))
@@ -407,8 +422,25 @@ class MenuScreen(tk.Frame):
             self.hover_icon = None
             self.render()
 
+    def open_dev_tools(self):
+        from dev_tools import DevTools
+        self.dev_tools = DevTools(self, self.app, on_close=self._dev_tools_closed)
+        self.dev_tools.show()
+
+    def _dev_tools_closed(self):
+        self.dev_tools = None
+        try:
+            self.render()
+        except tk.TclError:
+            pass
+
     def on_escape(self):
-        """ESC on the menu closes the level pop-up (called by retro_game.App)."""
+        """ESC on the menu closes the developer tools or the level pop-up
+        (called by retro_game.App)."""
+        if getattr(self, "dev_tools", None) is not None:
+            audio.play("click")
+            self.dev_tools.close()
+            return
         if self.popup is not None:
             audio.play("click")
             self.close_popup()
@@ -428,10 +460,6 @@ class MenuScreen(tk.Frame):
         if not self.save.is_unlocked(sub):
             audio.play("wrong")
             self._popup_say("LOCKED: PASS %s FIRST" % rows[i - 1][1].split(" - ")[0])
-            return
-        if self.save.is_closed(sub):             # full marks: the green check is final
-            audio.play("wrong")
-            self._popup_say("COMPLETED WITH FULL MARKS")
             return
         if self.save.is_complete(sub, real=True) and not self.save.is_perfect(sub):
             # Replaying a passed part would only be practice (not recorded), so a
@@ -486,7 +514,7 @@ class MenuScreen(tk.Frame):
             icon = key
         elif kind == "p_retry":
             icon = ("retry", key)
-        elif kind in ("new", "dev", "p_back"):
+        elif kind in ("new", "dev", "devtools", "p_back"):
             icon = kind
         else:
             icon = None
@@ -532,6 +560,9 @@ class MenuScreen(tk.Frame):
             on = self.save.toggle_dev_mode()
             self.say("DEVELOPER MODE ON: ALL LEVELS UNLOCKED" if on
                      else "DEVELOPER MODE OFF")
+        elif kind == "devtools":
+            audio.play("click")
+            self.open_dev_tools()
         elif kind == "new":
             audio.play("click")
             if time.time() < self.confirm_until:
@@ -570,10 +601,6 @@ class MenuScreen(tk.Frame):
         if lid in SUBLEVELS:                    # levels 1-3: choose part A or B
             audio.play("click")
             self.open_popup(lid)
-            return
-        if self.save.is_closed(lid):            # full marks (never the Introduction)
-            audio.play("wrong")
-            self.say("COMPLETED WITH FULL MARKS")
             return
         audio.play("click")
         self.app.open_level(lid)
