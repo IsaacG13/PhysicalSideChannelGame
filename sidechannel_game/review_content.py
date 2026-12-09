@@ -8,7 +8,9 @@ the review is played, never the same one as last time on that page.
 
 The six true/false pages are in order:
     questions 1-2  Level 1 (timing)
-    questions 3-4  Level 2 (simple power analysis)
+    question  3    Level 2 (simple power analysis)
+    question  4    leakage models: every question in this pool is about them,
+                   so each review run always asks one
     questions 5-6  Level 3 (noise, averaging and the protected lock)
 6 pages x 4 questions = 24 questions in total. A page's "points" is what a
 correct answer is worth: 1 point for the two Level 1 questions, 2 points for
@@ -95,10 +97,11 @@ PAGES = [
                           "block is a 1 bit.",
              "answer": True,
              "explanation": "S then M = 1. A square on its own = 0."},
-            {"statement": "The height of a block tells you whether that key bit is 1.",
-             "answer": False,
-             "explanation": "Height follows the Hamming weight of the data, not the key "
-                            "bit. Read the length instead."},
+            {"statement": "The first segment of the trace is the top (most significant) "
+                          "bit of the key.",
+             "answer": True,
+             "explanation": "The lock scans the key from the top bit down, so you read "
+                            "left to right."},
             {"statement": "A single clean power trace can reveal every bit of the key.",
              "answer": True,
              "explanation": "Each bit's operations are visible in order, so the whole "
@@ -111,26 +114,27 @@ PAGES = [
         ],
     },
     {
-        "title": "REVIEW 4 / 6  -  SPA  -  2 POINTS",
+        "title": "REVIEW 4 / 6  -  LEAKAGE MODEL  -  2 POINTS",
         "points": 2,
-        "tf": [
-            {"statement": "The first segment of the trace is the top (most significant) "
-                          "bit of the key.",
-             "answer": True,
-             "explanation": "The lock scans the key from the top bit down, so you read "
-                            "left to right."},
-            {"statement": "A multiply takes 1.5 times as long as a square.",
-             "answer": True,
-             "explanation": "That is why a 1-bit segment is clearly longer."},
-            {"statement": "SPA works even if the chip does exactly the same operations "
-                          "for every key bit.",
+        "tf": [     # every question on this page is about leakage models
+            {"statement": "The height of a block tells you whether that key bit is 1.",
              "answer": False,
-             "explanation": "SPA needs the operations to differ with the key; identical "
-                            "operations leave nothing to read."},
+             "explanation": "In the Hamming weight leakage model, height follows the data,"
+                            " not the key bit. Read the length instead."},
             {"statement": "Higher Hamming weight data makes the chip draw more current.",
              "answer": True,
-             "explanation": "More 1 bits in the word being processed means a taller "
-                            "block."},
+             "explanation": "That is the Hamming weight leakage model: more 1 bits in the "
+                            "word being processed means a taller block."},
+            {"statement": "A leakage model is the attacker's rule for how the data a chip "
+                          "works on turns into something measurable.",
+             "answer": True,
+             "explanation": "It predicts what the time or power should look like for "
+                            "each value inside the chip."},
+            {"statement": "In Level 1, the lock's run time followed the positions of the "
+                          "1 bits in the key.",
+             "answer": False,
+             "explanation": "Its timing leakage model follows the Hamming weight of the "
+                            "key: only HOW MANY bits are 1, not where they are."},
         ],
     },
     # ------------------------------------------------------------------ LEVEL 3
