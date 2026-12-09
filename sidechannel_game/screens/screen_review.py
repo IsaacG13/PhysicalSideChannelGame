@@ -27,7 +27,7 @@ class ReviewScreen(IntroScreen):
         return self.practice
 
     def after_pass(self):
-        if self.save.all_passed(real=True):
+        if self.save.all_passed():
             self.app.show_congrats()
         else:
             super().after_pass()

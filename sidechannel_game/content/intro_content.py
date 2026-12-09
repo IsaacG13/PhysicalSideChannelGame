@@ -7,7 +7,8 @@ Each page is a dictionary. There are two kinds:
   A reading page:
       {"title": "SOME TITLE",
        "text": ["First paragraph.", "Second paragraph with a **highlighted term**."],
-       "figure": "square_multiply"}
+       "figure": "square_multiply",
+       "note": "An optional small tip shown under the text."}
 
   A true/false check page. "tf" is a POOL (a list) of questions: each time the
   level is played ONE of them is picked at random, never the same one as the
@@ -21,7 +22,7 @@ Each page is a dictionary. There are two kinds:
 Notes
   * Wrap a phrase in **double asterisks** to highlight it as a key term.
   * "figure" is optional. It can be the name of a built-in drawing (see
-    FIGURES at the bottom of screen_intro.py: padlock, leak, square_multiply,
+    FIGURES at the bottom of screens/screen_intro.py: padlock, leak, square_multiply,
     hamming, trace, models, challenges) OR the path of your own picture, e.g. "assets/my_figure.png"
     (PNG or GIF, roughly 560 x 340 pixels works best). Put the file in a folder
     called assets next to the game files.
@@ -43,6 +44,7 @@ PAGES = [
             "surrounding physical side channel attacks, how certain types work, and how "
             "to analyze a leaking chip under specific conditions.",
         ],
+        "note": "TIP: press Esc while in a level to open the audio menu.",
         "figure": "padlock",
     },
     {

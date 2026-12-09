@@ -2,11 +2,11 @@
 config.py -- the tunable numbers of the simulated smart lock.
 
 Change a value, relaunch (python retro_game.py), and the game follows:
-  * Level 1 (game_with_hints.py -> screen_level1.py) reads the key and timing
+  * Level 1 (timing_rules.py -> screen_level1.py) reads the key and timing
     numbers below.
   * sim.py (the power-trace model for Levels 2 and 3, not playable yet) reads
     the power-trace numbers.
-Run  python selftest.py  afterwards: it tests the same simulator players get.
+Run  python tests/selftest.py  afterwards: it tests the same simulator players get.
 """
 
 # ----------------------------------------------------------------------------
@@ -34,7 +34,7 @@ T_S_MS = T_S_US / 1000.0  # the same squaring time in milliseconds (used by sim.
 # ~0.11 t_M error on the mean), so it is raised here. Rough error rates for
 # rounding the mean to the nearest whole multiply count:
 #     1.25 -> ~7% wrong at 20 runs, ~0.5% wrong at 50 runs
-# Run  python selftest.py  after changing this to see the real numbers.
+# Run  python tests/selftest.py  after changing this to see the real numbers.
 L1_JITTER_SIGMA_IN_TM = 1.25
 
 L1_MIN_RUNS = 20         # students choose a batch size between these

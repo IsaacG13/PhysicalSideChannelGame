@@ -19,13 +19,13 @@ A question is a dictionary:
     "explanation": paragraphs shown by SEE FULL EXPLANATION (EXPLANATIONS below)
 
 TINKER: edit, add or swap questions freely; keep 7 points per question (or
-change MAX_SCORE in the level screens). Run  python selftest.py  afterwards:
+change MAX_SCORE in the level screens). Run  python tests/selftest.py  afterwards:
 it checks that each question has a full-marks sample answer in SAMPLES.
 """
 
 import re
 
-import game_with_hints as g
+import timing_rules as g
 import power_rules
 
 # --------------------------------------------------------------- patterns
@@ -585,27 +585,3 @@ SAMPLES = {
     ],
 }
 
-
-def dev_cycle_button(parent, screen, level_id, fonts, bg=None):
-    """DEVELOPER MODE only: a button under the question that steps through the
-    level's whole pool, so every question can be checked. `screen` needs
-    .q_index, .question, .q_lbl and .save."""
-    from retro import RetroButton
-    pool = POOLS[level_id]
-
-    def label():
-        return "DEV: NEXT QUESTION  (%d / %d)" % (screen.q_index + 1, len(pool))
-
-    def step():
-        screen.q_index = (screen.q_index + 1) % len(pool)
-        screen.question = pool[screen.q_index]
-        flags = screen.save.data["flags"]
-        flags.setdefault("q_held", {})["sa_" + level_id] = screen.q_index
-        flags.setdefault("q_last", {})["sa_" + level_id] = screen.q_index
-        screen.save.save()
-        screen.q_lbl.config(text=screen.question["question"])
-        btn.config(text=label())
-
-    btn = RetroButton(parent, label(), step, kind="bad", font=fonts["small"])
-    btn.pack(anchor="w", pady=(6, 0))
-    return btn

@@ -11,22 +11,22 @@ Command-line options (all optional)
     --new          ignore the saved game and show the NEW GAME screen
     --save PATH    use a different save file (handy for testing / demos)
 
-Files
-    retro_game.py     this file: window + moving between screens
-    screen_menu.py    main menu          screen_seed.py   seed entry
-    screen_intro.py   introduction       screen_level1.py Level 1 (timing)
-    screen_power.py   Levels 2 and 3 (power traces; rules in power_rules.py)
-    intro_content.py  the text of the introduction (easy to edit)
-    game_with_hints.py  Level 1 simulation, hints and scoring (reused as-is)
-    retro.py          colours, fonts, widgets      pixelfont.py, scene_art.py  pixel art
-    audio.py          sound effects + music (assets/sounds/)
-    audio_menu.py     the ESC pause / audio menu shown inside levels
-    question_pools.py the short-answer questions of Levels 1-3 (random pick)
-    screen_review.py, review_content.py   the Review level
-    screen_congrats.py  congratulations (and the way into hard mode)
-    screen_hard.py    HARD MODE: the trace challenges against the clock
-    progress.py       save file
+Folders (see README.md for every file)
+    content/   everything a teacher may want to edit: intro and review text,
+               questions and rubrics, Level 2/3 rules, difficulty (config.py)
+    screens/   one file per screen (menu, intro, levels, review, congrats, ...)
+    engine/    simulation, scoring, saving, audio, retro widgets and pixel art
+    assets/    sounds (and any figures you add)
+    tests/     selftest.py: checks difficulty, grading and question pools
 """
+
+import os
+import sys
+
+# The code is sorted into folders (engine/, content/, screens/); make them importable.
+_GAME_DIR = os.path.dirname(os.path.abspath(__file__))
+for _folder in ("engine", "content", "screens"):
+    sys.path.insert(0, os.path.join(_GAME_DIR, _folder))
 
 import argparse
 import tkinter as tk
@@ -121,11 +121,11 @@ class App:
         if self.save.flag("trophy_pending"):
             self.show_trophy()                # the last hard level was just cleared
             return
-        if (not self.save.flag("congrats_perfect") and not self.save.dev_mode
-                and not self.save.hard_active and self.save.all_perfect(real=True)):
+        if (not self.save.flag("congrats_perfect")
+                and not self.save.hard_active and self.save.all_perfect()):
             self.show_congrats()          # a retry just completed the perfect run
             return
-        if not self.save.hard_unlocked and self.save.all_perfect(real=True):
+        if not self.save.hard_unlocked and self.save.all_perfect():
             # A perfect game earns hard mode however the congratulations screen
             # was left (or skipped): the menu then shows the HARD MODE toggle.
             self.save.hard["unlocked"] = True
@@ -141,7 +141,7 @@ class App:
     def show_congrats(self):
         """After the Review once every level is passed (screen_congrats.py)."""
         from screen_congrats import CongratsScreen
-        if self.save.all_perfect(real=True):
+        if self.save.all_perfect():
             self.save.set_flag("congrats_perfect")
         self._swap(lambda parent: CongratsScreen(parent, self), track="normal")
 

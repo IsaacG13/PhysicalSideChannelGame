@@ -35,7 +35,8 @@ import scene_art
 from retro import (C, Pips, ReadOnlyText, RetroButton, font, hexcolor, panel, px, topbar)
 import retro
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+# The game folder (one up from this file): assets/ and save.json live there.
+GAME_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIG_W, FIG_H = 560, 340          # size of the figure area in pixels
 TF_POINTS = 2.5                  # points per true/false question (4 x 2.5 = 10)
 
@@ -388,8 +389,8 @@ class IntroScreen(tk.Frame):
         # The Review with full marks opens READ-ONLY: every answer shown, nothing
         # recorded. (The Introduction never closes, so it is replayed instead.)
         self.review = self.save.is_closed(self.LEVEL_ID)
-        self.practice = self.review or self.save.is_perfect(self.LEVEL_ID, real=True)
-        self.replay = not self.practice and self.save.is_complete(self.LEVEL_ID, real=True)
+        self.practice = self.review or self.save.is_perfect(self.LEVEL_ID)
+        self.replay = not self.practice and self.save.is_complete(self.LEVEL_ID)
         picks = self.save.data["levels"].get(self.LEVEL_ID, {}).get("tf_picks", {})
         self.index = 0
         self.tf_results = {}                             # page index -> answered correctly?
@@ -468,6 +469,10 @@ class IntroScreen(tk.Frame):
 
         left = panel(self.body, page["title"], self.F, side="left", fill="both", expand=True)
         index = self.index
+        if page.get("note"):                          # a small tip under the text
+            tk.Label(left, text=page["note"], bg=C["panel"], fg=C["cyan"],
+                     font=self.F["smallb"], justify="left", anchor="w",
+                     wraplength=px(500)).pack(side="bottom", fill="x", pady=(8, 0))
 
         def fill(size):
             """Write the text at `size`; if it doesn't fit the panel, try a
@@ -494,7 +499,7 @@ class IntroScreen(tk.Frame):
         if figure in FIGURES:
             FIGURES[figure](canvas, self.F)
             return
-        path = os.path.join(HERE, figure)                # a picture the author supplied
+        path = os.path.join(GAME_DIR, figure)                # a picture the author supplied
         try:
             image = tk.PhotoImage(file=path)
             self._images.append(image)
@@ -527,19 +532,6 @@ class IntroScreen(tk.Frame):
         # packed by _show_feedback, so an unanswered box has no empty space at the bottom
         if self.index in self.tf_results:                # already answered (came back)
             self._show_feedback(self.tf_results[self.index])
-        if self.save.dev_mode and not self.review:       # developer mode: browse the pool
-            pool = self.tf_pool[self.index]
-            RetroButton(box, "DEV: NEXT QUESTION  (%d / %d)"
-                        % (self.tf_idx[self.index] + 1, len(pool)), self._dev_next_tf,
-                        kind="bad", font=self.F["small"]).pack(pady=(10, 0))
-
-    def _dev_next_tf(self):
-        """DEVELOPER MODE: show the next question of this page's pool (unanswered)."""
-        i = self.index
-        self.tf_idx[i] = (self.tf_idx[i] + 1) % len(self.tf_pool[i])
-        self.tf[i] = self.tf_pool[i][self.tf_idx[i]]
-        self.tf_results.pop(i, None)
-        self.render()
 
     # ---------------------------------------------------------------- actions
     def _answer(self, value):
@@ -596,7 +588,7 @@ class IntroScreen(tk.Frame):
         score = sum(worth[i] for i, ok in self.tf_results.items() if ok)
         max_score = sum(worth.values())
         if self.replay:
-            best = self.save.result(self.LEVEL_ID, real=True)
+            best = self.save.result(self.LEVEL_ID)
             if not (progress.passed(score, max_score) and score > best[0]):
                 audio.play("click")
                 fp = progress.fmt_points

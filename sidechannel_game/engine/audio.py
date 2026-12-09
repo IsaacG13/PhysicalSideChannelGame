@@ -42,8 +42,9 @@ except Exception as exc:                # pygame not installed -> silent game
     pygame = None
     _IMPORT_ERROR = exc
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SOUND_DIR = os.path.join(HERE, "assets", "sounds")
+# The game folder (one up from this file): assets/ and save.json live there.
+GAME_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOUND_DIR = os.path.join(GAME_DIR, "assets", "sounds")
 SOUND_FILES = {"click": "click.mp3", "correct": "correct.mp3", "wrong": "wrong.mp3",
                "tick": "tick.mp3",
                "win_perfect": "win_perfect.mp3", "win_passed": "win_passed.mp3"}

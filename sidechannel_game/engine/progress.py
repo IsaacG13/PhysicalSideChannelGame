@@ -17,7 +17,7 @@ What is stored
                A failed level keeps only {failed, score, max_score, fails}.
                Levels 1-3 are stored as two SUB-LEVELS each (see SUBLEVELS):
                "level1a" (trace challenge) and "level1b" (short response).
-    settings   sound-effects / music on-off, developer mode
+    settings   sound-effects / music on-off
     flags      small "have we shown this once" markers (e.g. the Level 1 tour)
                plus which pool questions were asked last (see pick_question)
     hard       HARD MODE (unlocked by a perfect game): whether it is unlocked
@@ -133,7 +133,8 @@ def default_save_path():
 
 
 def fallback_save_path():
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "save.json")
+    game_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(game_dir, "save.json")
 
 
 def random_seed():
@@ -262,59 +263,50 @@ class SaveData:
         """The stored record for a level (a dict; empty if never played)."""
         return self.data["levels"].setdefault(level_id, {})
 
-    def is_complete(self, level_id, real=False):
-        """Passed? A level with parts is complete when every part is.
-        In developer mode every level counts as complete (with full points)
-        unless real=True, which looks only at what was actually played."""
+    def is_complete(self, level_id):
+        """Passed? A level with parts is complete when every part is (or when
+        its total still reaches the pass mark, see made_up)."""
         if level_id in SUBLEVELS:
-            if all(self.is_complete(sub, real) for sub, _ in SUBLEVELS[level_id]):
+            if all(self.is_complete(sub) for sub, _ in SUBLEVELS[level_id]):
                 return True
-            return self.made_up(level_id, real)
-        if bool(self.data["levels"].get(level_id, {}).get("completed")):
-            return True
-        return self.dev_mode and not real
+            return self.made_up(level_id)
+        return bool(self.data["levels"].get(level_id, {}).get("completed"))
 
-    def made_up(self, level_id, real=False):
+    def made_up(self, level_id):
         """A level whose short response was failed, but whose trace challenge
         was passed with enough points that the level total still reaches 70%
         (e.g. 3 + 4 = 7 of 10). Such a level counts as passed."""
         if level_id not in SUBLEVELS:
             return False
         (a, _), (b, _) = SUBLEVELS[level_id]
-        if not self.is_complete(a, real) or self.result(b, real) is None:
+        if not self.is_complete(a) or self.result(b) is None:
             return False
-        total = self.result(level_id, real)
+        total = self.result(level_id)
         return total is not None and passed(total[0], total[1])
 
-    def result(self, level_id, real=False):
+    def result(self, level_id):
         """(score, max_score) of the last scored attempt, or None if never
-        scored. A level with parts adds up its parts. Developer mode gives full
-        points to everything that has not really been completed (unless
-        real=True)."""
+        scored. A level with parts adds up its parts."""
         if level_id in SUBLEVELS:
-            parts = [self.result(sub, real) for sub, _ in SUBLEVELS[level_id]]
+            parts = [self.result(sub) for sub, _ in SUBLEVELS[level_id]]
             if not any(parts):
                 return None
             return (sum(p[0] for p in parts if p), MAX_SCORES[level_id])
         rec = self.data["levels"].get(level_id, {})
-        if self.dev_mode and not real and not rec.get("completed"):
-            return (MAX_SCORES.get(level_id, 0),) * 2
         if "score" in rec and "max_score" in rec:
             return (rec["score"], rec["max_score"])
         return None
 
-    def is_perfect(self, level_id, real=False):
-        """Completed with every point (real=True ignores developer mode)."""
-        res = self.result(level_id, real)
-        return self.is_complete(level_id, real) and res is not None and res[0] >= res[1]
+    def is_perfect(self, level_id):
+        """Completed with every point."""
+        res = self.result(level_id)
+        return self.is_complete(level_id) and res is not None and res[0] >= res[1]
 
     def is_closed(self, level_id):
-        """A level (or part) really completed with full marks is final: it
-        opens READ-ONLY, so students can look back at their work but not change
-        it. The Introduction is the exception and can always be replayed, and
-        developer mode plays everything normally."""
-        return (level_id != "intro" and not self.dev_mode
-                and self.is_perfect(level_id, real=True))
+        """A level (or part) completed with full marks is final: it opens
+        READ-ONLY, so students can look back at their work but not change it.
+        The Introduction is the exception and can always be replayed."""
+        return level_id != "intro" and self.is_perfect(level_id)
 
     def is_failed(self, level_id):
         return bool(self.data["levels"].get(level_id, {}).get("failed"))
@@ -323,7 +315,7 @@ class SaveData:
         """Levels unlock in order; part B unlocks when part A is passed. Once
         unlocked, a level stays unlocked (retrying an earlier part doesn't lock
         it again)."""
-        if self.dev_mode or self.has_trophy:   # dev mode / hard-mode trophy: all open
+        if self.has_trophy:                    # the hard-mode trophy keeps every level open
             return True
         if level_id in self.data["flags"].get("unlocked", []):
             return True
@@ -349,23 +341,22 @@ class SaveData:
 
     @property
     def all_complete(self):
-        """True once every level has been passed (the menu lock opens).
-        Developer mode counts as everything passed."""
-        return self.all_passed(real=False)
+        """True once every level has been passed (the menu lock opens)."""
+        return self.all_passed()
 
-    def all_passed(self, real=True):
-        """Every level passed (real=True: actually played, ignoring dev mode)."""
-        return all(self.is_complete(lid, real) for lid in LEVEL_IDS)
+    def all_passed(self):
+        """Every level passed."""
+        return all(self.is_complete(lid) for lid in LEVEL_IDS)
 
-    def all_perfect(self, real=True):
+    def all_perfect(self):
         """Every level (and every part) passed with full marks."""
-        return all(self.is_perfect(lid, real) for lid in LEVEL_IDS)
+        return all(self.is_perfect(lid) for lid in LEVEL_IDS)
 
-    def total_score(self, real=True):
+    def total_score(self):
         """(points, max points) over the whole game."""
         got = 0
         for lid in LEVEL_IDS:
-            res = self.result(lid, real)
+            res = self.result(lid)
             got += res[0] if res else 0
         return got, sum(MAX_SCORES[lid] for lid in LEVEL_IDS)
 
@@ -495,17 +486,6 @@ class SaveData:
         self.data["settings"][name] = not self.setting(name)
         self.save()
         return self.data["settings"][name]
-
-    # DEV MODE (temporary, for testing): unlocks every level. It is stored with
-    # the settings so it survives NEW GAME. Remove with the menu button.
-    @property
-    def dev_mode(self):
-        return bool(self.data["settings"].get("dev_mode", False))
-
-    def toggle_dev_mode(self):
-        self.data["settings"]["dev_mode"] = not self.dev_mode
-        self.save()
-        return self.dev_mode
 
     def flag(self, name):
         return bool(self.data["flags"].get(name))

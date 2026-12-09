@@ -69,8 +69,8 @@ class CongratsScreen(tk.Frame):
     def __init__(self, master, app):
         super().__init__(master, bg=C["bg"])
         self.app, self.save, F = app, app.save, app.fonts
-        self.perfect = self.save.all_perfect(real=True)
-        got, total = self.save.total_score(real=True)
+        self.perfect = self.save.all_perfect()
+        got, total = self.save.total_score()
 
         self.canvas = tk.Canvas(self, bg=C["bg"], highlightthickness=0, bd=0)
         self.canvas.pack(fill="both", expand=True)
@@ -97,8 +97,8 @@ class CongratsScreen(tk.Frame):
         table = tk.Frame(body, bg=C["panel"])
         table.pack(anchor="w", fill="x")
         for row, (lid, _) in enumerate(LEVELS):
-            res = self.save.result(lid, real=True) or (0, 0)
-            full = self.save.is_perfect(lid, real=True)
+            res = self.save.result(lid) or (0, 0)
+            full = self.save.is_perfect(lid)
             tk.Label(table, text=level_name(lid), bg=C["panel"], fg=C["text"],
                      font=F["small"], anchor="w").grid(row=row, column=0, sticky="w")
             tk.Label(table, text="%s / %s" % (fmt_points(res[0]), fmt_points(res[1])), bg=C["panel"],
@@ -203,7 +203,7 @@ def trophy_photo(zoom, bg="panel"):
 
 
 class TrophyScreen(CongratsScreen):
-    """Shown once, after the last hard level is cleared (and from Dev Tools):
+    """Shown once, after the last hard level is cleared:
     hands over the trophy. Its only button, TAKE THE TROPHY, goes to the menu,
     where the trophy then sits on the table."""
 

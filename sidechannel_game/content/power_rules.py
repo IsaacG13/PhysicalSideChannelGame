@@ -19,7 +19,7 @@ sentence of the student's answer to match every pattern listed in its "needs".
 
 import re
 
-import game_with_hints as g
+import timing_rules as g
 
 # ---------------------------------------------------------------- patterns
 _T = {

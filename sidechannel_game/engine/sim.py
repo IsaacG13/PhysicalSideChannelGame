@@ -1,7 +1,7 @@
 """
 sim.py -- the simulated smart lock and the "oscilloscope" that measures it.
 
-(Level 1's timing model is game_with_hints.TimingSimulator -- the one the
+(Level 1's timing model is timing_rules.TimingSimulator -- the one the
 game actually uses. This file is the power-trace model for Levels 2 and 3.)
 
 No GUI code in here, so it can be tested and tinkered with on its own:
@@ -68,23 +68,16 @@ class Target:
         # is why averaging works.
         self.message = int(secret_rng.integers(2, self.n - 1))
 
-        # Pre-compute both devices' noise-free traces once.
-        self._clean = {
-            False: self._render(self._run_device(protected=False)),
-            True: self._render(self._run_device(protected=True)),
-        }
+        # Pre-compute the noise-free trace once.
+        self._clean = self._render(self._run_device())
 
     # ------------------------------------------------------------------ device
-    def _run_device(self, protected: bool):
+    def _run_device(self):
         """Actually run the modular exponentiation and record every operation.
 
         Returns one list per key bit; each list holds ('S' or 'M', hamming
-        weight of the 32-bit result) tuples.
-
-        protected=False : plain square-and-multiply
-                          (multiply only when the key bit is 1)
-        protected=True  : square-and-multiply-ALWAYS
-                          (a dummy multiply runs on 0 bits, result discarded)
+        weight of the 32-bit result) tuples. Plain square-and-multiply: the
+        multiply only runs when the key bit is 1.
         """
         # The accumulator starts at 2^32 mod n (the Montgomery form of 1) rather
         # than at 1. This keeps the very first block realistic: starting at 1
@@ -100,11 +93,6 @@ class Target:
             if bit == 1:
                 x = (x * self.message) % self.n       # real multiply
                 ops.append(("M", hamming_weight(x)))
-            elif protected:
-                dummy = (x * self.message) % self.n   # computed, then thrown away
-                # Its data looks just like real data (same distribution), so the
-                # protected device leaks nothing through amplitude either.
-                ops.append(("M", hamming_weight(dummy)))
             iterations.append(ops)
         return iterations
 
@@ -129,10 +117,14 @@ class Target:
         """One scope sample lasts t_S / SAMPLES_PER_S milliseconds."""
         return cfg.T_S_MS / cfg.SAMPLES_PER_S
 
-    def acquire_trace(self, sigma: float, protected: bool = False) -> np.ndarray:
+    @property
+    def trace_length(self) -> int:
+        """Number of samples in one trace."""
+        return len(self._clean)
+
+    def acquire_trace(self, sigma: float) -> np.ndarray:
         """Levels 2/3: one power trace = clean signal + fresh Gaussian noise."""
-        clean = self._clean[protected]
-        return clean + self._meas_rng.normal(0.0, sigma, size=clean.shape)
+        return self._clean + self._meas_rng.normal(0.0, sigma, size=self._clean.shape)
 
     # ----------------------------------------------------------------- answers
     def check_count(self, guess: int) -> bool:

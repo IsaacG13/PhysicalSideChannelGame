@@ -2,14 +2,13 @@
 selftest.py -- check that the difficulty settings in config.py do what you
 think they do, WITHOUT launching the GUI.
 
-    python selftest.py
+    python tests/selftest.py
 
 It simulates many students (many random seeds) and reports:
   * Level 1: how often rounding the mean timing gives the right 1-bit count,
-    using game_with_hints.TimingSimulator -- exactly what players get
+    using timing_rules.TimingSimulator -- exactly what players get
   * Level 2: how often a simple automatic decoder reads the key from ONE trace
   * Level 3: how often it reads the key from the average of N traces
-  * Protected device: the same decoder should do no better than chance
   * Question pools: every short-answer question has a full-marks sample
     answer, the examples in grading_examples.py are graded as expected, and
     every true/false page has a pool of 4 questions
@@ -17,10 +16,18 @@ It simulates many students (many random seeds) and reports:
 The decoder here is a testing tool, not part of the game.
 """
 
+import os
+import sys
+
+# Run from anywhere: python tests/selftest.py
+_GAME_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _folder in ("engine", "content", "screens", "tests"):
+    sys.path.insert(0, os.path.join(_GAME_DIR, _folder))
+
 import numpy as np
 
 import config as cfg
-import game_with_hints as g
+import timing_rules as g
 import sim
 
 STUDENTS = 300          # number of random targets to try; raise for smoother numbers
@@ -65,11 +72,11 @@ def decode(trace: np.ndarray, amplitude: float = 16.0):
     return bits
 
 
-def trace_success(sigma: float, n_traces: int, protected: bool = False) -> float:
+def trace_success(sigma: float, n_traces: int) -> float:
     ok = 0
     for seed in range(STUDENTS):
         t = sim.Target(seed)
-        avg = np.mean([t.acquire_trace(sigma, protected) for _ in range(n_traces)],
+        avg = np.mean([t.acquire_trace(sigma) for _ in range(n_traces)],
                       axis=0)
         ok += decode(avg) == t.key_bits
     return ok / STUDENTS
@@ -166,8 +173,3 @@ if __name__ == "__main__":
     print(f"\nLEVEL 3 - full key from averaged traces (sigma = {cfg.L3_NOISE_SIGMA})")
     for n in sorted({1, 5, 10, 20, 30, 45, 60, cfg.L3_MAX_TRACES}):
         print(f"  {n:3d} traces: {trace_success(cfg.L3_NOISE_SIGMA, n):6.1%}")
-
-    print("\nPROTECTED device (should stay near 0% no matter how many traces)")
-    for n in (1, 60, cfg.L3_MAX_TRACES):
-        print(f"  {n:3d} traces: "
-              f"{trace_success(cfg.L3_NOISE_SIGMA, n, protected=True):6.1%}")

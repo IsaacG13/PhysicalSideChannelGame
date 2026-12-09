@@ -1,7 +1,7 @@
 """
 screen_level1.py -- Level 1: Timing attack, in the retro style.
 
-The game logic is NOT in this file. It is reused from game_with_hints.py:
+The game logic is NOT in this file. It is reused from timing_rules.py:
     TimingSimulator   the lock's timing model (key, jitter, batches of runs)
     score_short_answer  the rubric check for the written explanation
     HINTS / points_for_attempt / MIN_RUNS / ...   the rules and constants
@@ -14,7 +14,7 @@ The level has two parts, played and scored separately (progress.SUBLEVELS):
 Solving 1A (on any attempt) moves straight on to 1B. A part that was not
 done perfectly can be retried from the main menu's level pop-up.
 
-Lab rules (numbers live in game_with_hints.py):
+Lab rules (numbers live in timing_rules.py):
   * at most MAX_BATCHES batches of runs; the plot's colour key (legend) can be
     hidden / shown with the KEY button above the plot
   * a wrong number can't be submitted twice: repeating it is refused and does
@@ -57,7 +57,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 
 import audio
-import game_with_hints as g
+import timing_rules as g
 import progress
 import question_pools
 import retro
@@ -80,7 +80,7 @@ class Level1Screen(TourMixin, tk.Frame):
         # left (nothing can be changed or recorded). It is a practice run that
         # also shows the finished attempt.
         self.review = self.save.is_closed(self.sub_id)
-        self.practice = self.review or self.save.is_complete(self.sub_id, real=True)
+        self.practice = self.review or self.save.is_complete(self.sub_id)
         rec = self.save.data["levels"].get("level1a", {})
         seed = rec.get("seed", self.save.seed) if self.review else self.save.seed
         self.sim = g.TimingSimulator(student_id=str(seed))
@@ -164,7 +164,7 @@ class Level1Screen(TourMixin, tk.Frame):
 
     def _b_done(self):
         """Has the short response been submitted? (Unlocks the full explanation.)"""
-        return self.sa_done or self.save.is_complete("level1b", real=True)
+        return self.sa_done or self.save.is_complete("level1b")
 
     def go_to_b(self):
         self.app.open_level("level1b")
@@ -790,9 +790,6 @@ class Level1Screen(TourMixin, tk.Frame):
         self.q_lbl = tk.Label(q, justify="left", wraplength=px(1000), bg=C["panel"],
                               fg=C["text"], font=F["h2"], text=self.question["question"])
         self.q_lbl.pack(anchor="w")
-        if self.save.dev_mode:                     # developer mode: browse the pool
-            self.dev_q_btn = question_pools.dev_cycle_button(
-                q, self, "level1", F, bg=C["panel"])
         tk.Label(q, text="Answer in your own words. You can submit once.", bg=C["panel"],
                  fg=C["muted"], font=F["small"]).pack(anchor="w", pady=(4, 10))
         self.answer = tk.Text(q, height=8, wrap="word", bg=C["inset"], fg=C["text"],
@@ -833,8 +830,6 @@ class Level1Screen(TourMixin, tk.Frame):
         self.sa_done = True
         self.answer_draft = ""
         self.sa_submit.set_enabled(False)
-        if getattr(self, "dev_q_btn", None) is not None:
-            self.dev_q_btn.destroy()
         self.answer.config(state="disabled", fg=C["muted"])
         results = question_pools.score(self.question, text)
         pts = self.question["points"]

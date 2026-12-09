@@ -33,7 +33,7 @@ from matplotlib.figure import Figure
 
 import audio
 import config as cfg
-import game_with_hints as g
+import timing_rules as g
 import progress
 import retro
 import sim
@@ -465,7 +465,7 @@ class HardPower(HardLevel):
             self.submit_btn.set_enabled(self.count > 0 and not self.done)
         ax = self.ax
         ax.clear()
-        n = len(self.target._clean[False])
+        n = self.target.trace_length
         x = np.arange(n) * self.sample_us
         if self.NOISY:
             style_axes(ax, "AVERAGE OF %d TRACE%s"
