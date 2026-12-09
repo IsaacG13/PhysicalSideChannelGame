@@ -92,6 +92,9 @@ def check_question_pools():
             if got != qp.max_points(q):
                 problems.append("%s question %d: sample answer scores %d / %d"
                                 % (lid, i, got, qp.max_points(q)))
+            if not q.get("explanation") or not all(isinstance(t, str) and t
+                                                   for t in q["explanation"]):
+                problems.append("%s question %d has no explanation" % (lid, i))
             if any(met for _, met, _, _ in qp.score(q, "I am not sure about this one, "
                                                        "it is a very hard question.")):
                 problems.append("%s question %d: a blank answer scores points" % (lid, i))

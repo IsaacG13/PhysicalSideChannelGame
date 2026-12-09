@@ -63,10 +63,6 @@ MAX_SCORES = {"intro": 10, "review": 30,
 for _lid, _subs in SUBLEVELS.items():                     # a level = the sum of its parts
     MAX_SCORES[_lid] = sum(MAX_SCORES[sub] for sub, _ in _subs)
 
-# Levels that are playable but still under development: the menu marks them
-# *PROTOTYPE* once they are unlocked.
-PROTOTYPE_LEVELS = ("level2", "level3")
-
 # A level is passed with at least this share of its points; below it the level
 # is failed, stays incomplete, and must be played again before the next unlocks.
 # Exception: a TRACE CHALLENGE is passed with any points at all (solved on
@@ -225,26 +221,34 @@ class SaveData:
             return True
         return self.dev_mode and not real
 
-    def result(self, level_id):
+    def result(self, level_id, real=False):
         """(score, max_score) of the last scored attempt, or None if never
         scored. A level with parts adds up its parts. Developer mode gives full
-        points to everything that has not really been completed."""
+        points to everything that has not really been completed (unless
+        real=True)."""
         if level_id in SUBLEVELS:
-            parts = [self.result(sub) for sub, _ in SUBLEVELS[level_id]]
+            parts = [self.result(sub, real) for sub, _ in SUBLEVELS[level_id]]
             if not any(parts):
                 return None
             return (sum(p[0] for p in parts if p), MAX_SCORES[level_id])
         rec = self.data["levels"].get(level_id, {})
-        if self.dev_mode and not rec.get("completed"):
+        if self.dev_mode and not real and not rec.get("completed"):
             return (MAX_SCORES.get(level_id, 0),) * 2
         if "score" in rec and "max_score" in rec:
             return (rec["score"], rec["max_score"])
         return None
 
-    def is_perfect(self, level_id):
-        """Completed with every point."""
-        res = self.result(level_id)
-        return self.is_complete(level_id) and res is not None and res[0] >= res[1]
+    def is_perfect(self, level_id, real=False):
+        """Completed with every point (real=True ignores developer mode)."""
+        res = self.result(level_id, real)
+        return self.is_complete(level_id, real) and res is not None and res[0] >= res[1]
+
+    def is_closed(self, level_id):
+        """A level (or part) really completed with full marks can't be entered
+        again; its green check is final. The Introduction is the exception and
+        can always be replayed, and developer mode can enter anything."""
+        return (level_id != "intro" and not self.dev_mode
+                and self.is_perfect(level_id, real=True))
 
     def is_failed(self, level_id):
         return bool(self.data["levels"].get(level_id, {}).get("failed"))
@@ -281,7 +285,23 @@ class SaveData:
     def all_complete(self):
         """True once every level has been passed (the menu lock opens).
         Developer mode counts as everything passed."""
-        return all(self.is_complete(lid) for lid in LEVEL_IDS)
+        return self.all_passed(real=False)
+
+    def all_passed(self, real=True):
+        """Every level passed (real=True: actually played, ignoring dev mode)."""
+        return all(self.is_complete(lid, real) for lid in LEVEL_IDS)
+
+    def all_perfect(self, real=True):
+        """Every level (and every part) passed with full marks."""
+        return all(self.is_perfect(lid, real) for lid in LEVEL_IDS)
+
+    def total_score(self, real=True):
+        """(points, max points) over the whole game."""
+        got = 0
+        for lid in LEVEL_IDS:
+            res = self.result(lid, real)
+            got += res[0] if res else 0
+        return got, sum(MAX_SCORES[lid] for lid in LEVEL_IDS)
 
     def update_level(self, level_id, **fields):
         self.level(level_id).update(fields)

@@ -773,13 +773,18 @@ class Level1Screen(tk.Frame):
             RetroButton(body, "GOT IT", close, font=F["btn"]).pack(anchor="e")
             return
 
+        # the model answer to the question this player was asked in Level 1B
+        q = question_pools.answered(self.save, "level1", self.question)
+        para("THE QUESTION", C["amber"], F["label"], pady=(4, 2))
+        para(q["question"], C["muted"])
+        para("A MODEL ANSWER", C["amber"], F["label"], pady=(4, 2))
+        for text in q["explanation"]:
+            para(text)
+
         squares = g.KEY_BITS * g.T_S_US
-        para("Why: every run does 16 squares. Each 1 bit adds one multiply, so the "
-             "total time grows by one multiply time for every 1 bit:")
-        para("T = 16 × t_S + (number of 1 bits) × t_M + jitter\n"
-             "T = 16 × %.0f + %d × %.0f = %s µs  (without jitter)"
+        para("YOUR KEY: T = 16 × %.0f + %d × %.0f = %s µs  (without jitter)"
              % (g.T_S_US, k, g.T_M_US, format(squares + k * g.T_M_US, ",.0f")),
-             C["warn"], F["smallb"])
+             C["warn"], F["smallb"], pady=(4, 8))
 
         if len(self.times):
             m = self.times.mean()
@@ -796,9 +801,6 @@ class Level1Screen(tk.Frame):
                 para("Your mean was still too noisy to land on the right number. "
                      "More runs would have pulled the mean closer to the true value.",
                      C["muted"])
-        para("A single run is off by about ±1 multiply because of jitter, which is why "
-             "you have to average many runs. Timing tells you HOW MANY bits are 1, "
-             "but not WHERE they are.", pady=(2, 12))
         RetroButton(body, "GOT IT", close, font=F["btn"]).pack(anchor="e")
 
     # ------------------------------------------------------ restart / back
@@ -908,6 +910,7 @@ class Level1Screen(tk.Frame):
                                         answer=text, question=self.q_index)
             else:                                    # failed: a new question next time
                 self.save.fail_level("level1b", self.sa_points, SA_MAX)
+                self.save.update_level("level1b", question=self.q_index)
 
         tk.Label(self.sa_result, text="Explanation: %d / %d points"
                  % (self.sa_points, SA_MAX),

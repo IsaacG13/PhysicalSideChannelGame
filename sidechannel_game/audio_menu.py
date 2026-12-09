@@ -3,7 +3,7 @@ audio_menu.py -- the pause / audio menu that opens when ESC is pressed inside
 a level (Introduction, Levels 1-3, Review).
 
 Everything behind it is covered by an opaque black wall; in the middle is a
-small card with the SOUND FX and MUSIC toggles and a RESUME button. ESC (or
+small card with the MUSIC and SOUND FX toggles and a RESUME button. ESC (or
 RESUME) closes it again. The toggles are the same pixel icons (and the same
 settings) as the two in the top-right corner of the main menu.
 
@@ -35,23 +35,21 @@ class AudioMenu(tk.Frame):
         inner = tk.Frame(box, bg=C["panel2"])
         inner.pack(fill="both", expand=True, padx=3, pady=3)
         body = tk.Frame(inner, bg=C["panel2"])
-        body.pack(fill="both", expand=True, padx=px(34), pady=px(24))
+        body.pack(fill="both", expand=True, padx=px(24), pady=px(16))
 
         tk.Label(body, text="PAUSED", bg=C["panel2"], fg=C["amber"],
-                 font=self.F["label"]).pack(anchor="w")
-        tk.Label(body, text="Audio", bg=C["panel2"], fg=C["text"],
-                 font=self.F["h1"]).pack(anchor="w", pady=(2, 16))
+                 font=self.F["label"]).pack(anchor="w", pady=(0, 8))
 
         grid = tk.Frame(body, bg=C["panel2"])
         grid.pack(fill="x")
         self.buttons = {}
-        for row, (key, name) in enumerate((("sfx", "SOUND FX"), ("music", "MUSIC"))):
+        for row, (key, name) in enumerate((("music", "MUSIC"), ("sfx", "SOUND FX"))):
             tk.Label(grid, text=name, bg=C["panel2"], fg=C["text"], font=self.F["h2"],
-                     anchor="w").grid(row=row, column=0, sticky="w", padx=(0, px(40)),
+                     anchor="w").grid(row=row, column=0, sticky="w", padx=(0, px(24)),
                                       pady=6)
             icon = tk.Label(grid, bg=C["panel2"], bd=0, highlightthickness=0,
                             cursor="hand2")
-            icon.grid(row=row, column=1, sticky="e", pady=6)
+            icon.grid(row=row, column=1, pady=6)          # centred: the icons differ in width
             icon.bind("<Button-1>", lambda e, k=key: self.toggle(k))
             icon.bind("<Enter>", lambda e, k=key: self._hover(k))
             icon.bind("<Leave>", lambda e: self._hover(None))
@@ -60,8 +58,8 @@ class AudioMenu(tk.Frame):
         self.hot = None
         self._refresh()
 
-        RetroButton(body, "RESUME", self.close, font=self.F["btn"]).pack(anchor="e",
-                                                                        pady=(18, 0))
+        RetroButton(body, "RESUME", self.close, font=self.F["btn"]).pack(anchor="center",
+                                                                        pady=(14, 0))
 
     def _hover(self, key):
         self.hot = key

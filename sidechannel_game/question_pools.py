@@ -16,6 +16,7 @@ A question is a dictionary:
                 An item is met when ONE real sentence of the answer matches
                 every pattern named in `needs` (the keys of PATTERNS below).
     "points":   {rubric id: points}
+    "explanation": paragraphs shown by SEE FULL EXPLANATION (EXPLANATIONS below)
 
 TINKER: edit, add or swap questions freely; keep 7 points per question (or
 change MAX_SCORE in the level screens). Run  python selftest.py  afterwards:
@@ -314,6 +315,161 @@ LEVEL3 = [
 ]
 
 POOLS = {"level1": LEVEL1, "level2": LEVEL2, "level3": LEVEL3}
+
+
+# The "SEE FULL EXPLANATION" text for each question, in the same order as the
+# pools: a model answer to exactly that question. Question 1 of Levels 2 and 3
+# is the original question, whose explanation lives in power_rules.py.
+EXPLANATIONS = {
+    "level1": [
+        [   # question 1
+            ("Every run does one square for each of the 16 key bits. A 1 bit adds a "
+             "multiply on top, and a multiply takes extra time, so every 1 bit adds "
+             "one multiply time to the total."),
+            ("So the total time is a direct count of the 1 bits: T = 16 × t_S + "
+             "(number of 1 bits) × t_M + jitter."),
+            ("What timing cannot tell you is WHERE the 1 bits are. The total only "
+             "adds the operations up: a multiply early in the key costs exactly as "
+             "much as one at the end, so every key with the same number of 1 bits "
+             "takes the same time."),
+        ],
+        [   # question 2
+            ("Each run's time is pushed up or down by random jitter of about ±1 "
+             "multiply, so a single run can't be trusted: it can easily be off by a "
+             "whole 1 bit."),
+            ("The jitter is random, so when you average many runs the ones that came "
+             "out too slow and the ones that came out too fast cancel each other. The"
+             " more runs, the closer the mean gets to the true time."),
+            ("The mean time tells you HOW MANY key bits are 1 (subtract the 16 "
+             "squares, divide by one multiply). It does not tell you where those bits"
+             " are."),
+        ],
+        [   # question 3
+            ("Each 1 bit makes the lock do an extra multiply after its square, and "
+             "every multiply adds the same amount of time, t_M."),
+            ("Every key does 16 squares, so first subtract 16 × t_S from the mean "
+             "time: what is left over is the time spent on multiplies."),
+            ("Then divide that leftover by t_M to get the number of multiplies, which"
+             " is the number of 1 bits. Round to a whole number, because jitter "
+             "leaves a small remainder."),
+        ],
+        [   # question 4
+            ("No. Both keys do 16 squares and 6 multiplies, so on average they take "
+             "exactly the same time."),
+            ("The total time depends only on HOW MANY bits are 1 (how many multiplies"
+             " are done), not on the order in which they are done."),
+            ("So timing cannot tell you where the 1 bits are, and cannot tell these "
+             "two keys apart. That needs a measurement that shows each operation "
+             "separately - the power trace in Level 2."),
+        ],
+        [   # question 5
+            ("The leak is in the code: the lock only multiplies when a key bit is 1, "
+             "so the more 1 bits, the longer it runs. The run time depends on the "
+             "key."),
+            ("The fix is to multiply on EVERY bit and simply throw the result away "
+             "when the bit is 0 (square-and-multiply-always)."),
+            ("Then every key does 16 squares and 16 multiplies and takes the same "
+             "time: the code runs in constant time, and timing reveals nothing about "
+             "the key."),
+        ],
+    ],
+    "level2": [_L2["explanation"]] + [
+        [   # question 2
+            ("A power trace records the chip's current draw over time, so every "
+             "square and multiply shows up as its own block, one after another, in "
+             "the order the key bits are processed."),
+            ("A 1 bit adds a multiply block after its square, so each bit's segment "
+             "can be read as a 0 or a 1 on its own, left to right."),
+            ("In Level 1 the total time added all of those operations into one "
+             "number. A sum only shows how many multiplies there were (the count of 1"
+             " bits), not where they are."),
+        ],
+        [   # question 3
+            ("A block's height is the supply current, which follows the Hamming "
+             "weight (the number of 1 bits) of the 32-bit data word the chip is "
+             "working on at that moment."),
+            ("That data changes all the time and has nothing to do with the key bit, "
+             "so a tall block does not mean a 1 bit, and a short block does not mean "
+             "a 0."),
+            ("The key is read from the LENGTH of each segment instead: a 1 bit adds a"
+             " multiply, which makes its segment longer than a square on its own."),
+        ],
+        [   # question 4
+            ("Start at the left: the first segment is the top bit of the key (bit "
+             "15), and the other bits follow in order to the right."),
+            ("A short segment is a square on its own: a 0 bit. A long segment is a "
+             "square followed by a multiply (which lasts 1.5 times as long as a "
+             "square): a 1 bit."),
+            ("Go along the trace one segment at a time, zooming in where needed, and "
+             "write down a 0 or a 1 for each until you have all 16 bits. Ignore the "
+             "block heights: they follow the data, not the key."),
+        ],
+        [   # question 5
+            ("The lock's code multiplies only when a key bit is 1, and skips the "
+             "multiply when the bit is 0."),
+            ("So the sequence of operations the chip runs - a square, or a square "
+             "plus a multiply - depends directly on each key bit."),
+            ("Every operation draws power, so each one appears as its own block in "
+             "the trace. Reading the sequence of blocks reads the key: that is simple"
+             " power analysis."),
+        ],
+    ],
+    "level3": [_L3["explanation"]] + [
+        [   # question 2
+            ("In a single trace the random noise is as large as the signal itself, so"
+             " the square and multiply blocks are buried and can't be read."),
+            ("The lock does exactly the same operations on every run, so its signal "
+             "is identical in every trace, while the noise is different each time."),
+            ("When you average many traces the random noise cancels out (it shrinks "
+             "like 1/√N) but the repeating signal stays, so the blocks appear and the"
+             " key can be read as in Level 2."),
+        ],
+        [   # question 3
+            ("Averaging N traces shrinks random noise by about the square root of N. "
+             "Four times as many traces therefore halves the noise; 100 traces cut it"
+             " to a tenth."),
+            ("Averaging cancels the noise because it is random, while the lock's "
+             "signal repeats exactly in every trace and survives."),
+            ("With only a handful of traces the leftover noise is still about as big "
+             "as the blocks, so the segments blur together. You need enough traces "
+             "for the noise to drop well below the signal."),
+        ],
+        [   # question 4
+            ("Square-and-multiply-always does a multiply on every key bit. On a 0 bit"
+             " the result of that multiply is thrown away, so the answer is still "
+             "correct."),
+            ("Every key then does 16 squares and 16 multiplies and takes the same "
+             "time, so the Level 1 timing attack has nothing to measure."),
+            ("In the power trace every bit shows the same square-plus-multiply "
+             "pattern, so 0 bits and 1 bits look identical and power analysis can't "
+             "read them either."),
+        ],
+        [   # question 5
+            ("The extra multiplies cost time and energy, but they make the operations"
+             " independent of the key: the protected lock multiplies on every bit."),
+            ("Every bit then shows the same square-plus-multiply pattern, so there is"
+             " no difference between 0 and 1 bits for an attacker to find, in time or"
+             " in power."),
+            ("Averaging only removes random noise. It can make a hidden difference "
+             "visible, but it cannot create one: with no key-dependent difference in "
+             "the signal, the average looks the same for every key."),
+        ],
+    ],
+}
+for _lid, _pool in POOLS.items():
+    for _q, _text in zip(_pool, EXPLANATIONS[_lid]):
+        _q["explanation"] = _text
+
+
+def answered(save, level_id, current=None):
+    """The question whose explanation to show: the one on screen if there is
+    one, else the one the player last answered in part B (else question 1)."""
+    if current is not None:
+        return current
+    rec = save.data["levels"].get(level_id + "b", {})
+    index = rec.get("question", 0)
+    pool = POOLS[level_id]
+    return pool[index if 0 <= index < len(pool) else 0]
 
 
 def pick(save, level_id):
