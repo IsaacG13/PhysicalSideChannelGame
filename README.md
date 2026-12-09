@@ -185,8 +185,9 @@ automatically.
   - A wrong answer, running out of time or leaving early
     fails the level and reseeds hard mode: new S, M and keys. The menu's specs box
     flashes with the new values.
-  - Clearing all three hard levels puts a sparkling trophy on the menu table, in
-    both modes. After that, NEW GAME (a manual re-seed) keeps every level open and
+  - Clearing all three hard levels opens a trophy screen (both victory tunes play
+    together). Its only button, TAKE THE TROPHY, returns to the menu, where a
+    sparkling trophy now sits on the table, in both modes. After that, NEW GAME (a manual re-seed) keeps every level open and
     all progress. The NEW GAME screen's RESET COMPLETELY option erases everything,
     hard mode and trophy included.
 - **Sound:** the SOUND and MUSIC icons in the top-right of the main menu switch the
@@ -199,7 +200,8 @@ automatically.
   whole question pool. While it is on, a DEV TOOLS button next to it opens a panel
   for setting the score of every part by hand (written to the save as real
   results; 0 erases a part) and for jumping to the congratulations screen. Its
-  UNLOCK HARD, CLEAR HARD (trophy) and RESET HARD buttons help test hard mode. It
+  UNLOCK HARD, CLEAR HARD (trophy), RESET HARD and TROPHY SCREEN buttons help
+  test hard mode. It
   will be removed later.
 - **Saving:** progress, scores and the seed are saved automatically.
 

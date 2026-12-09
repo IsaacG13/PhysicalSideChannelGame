@@ -118,6 +118,9 @@ class App:
 
     # -------------------------------------------------------------- screens
     def show_menu(self, message=None, seconds=3.5):
+        if self.save.flag("trophy_pending"):
+            self.show_trophy()                # the last hard level was just cleared
+            return
         if (not self.save.flag("congrats_perfect") and not self.save.dev_mode
                 and not self.save.hard_active and self.save.all_perfect(real=True)):
             self.show_congrats()          # a retry just completed the perfect run
@@ -141,6 +144,11 @@ class App:
         if self.save.all_perfect(real=True):
             self.save.set_flag("congrats_perfect")
         self._swap(lambda parent: CongratsScreen(parent, self), track="normal")
+
+    def show_trophy(self):
+        """After clearing every hard level (screen_congrats.TrophyScreen)."""
+        from screen_congrats import TrophyScreen
+        self._swap(lambda parent: TrophyScreen(parent, self))
 
     def enter_hard_mode(self):
         """The congratulations screen's UNLOCK HARD MODE button."""

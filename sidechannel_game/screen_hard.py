@@ -199,6 +199,7 @@ class HardLevel(tk.Frame):
         self._stop_clock()
         self.submit_btn.set_enabled(False)
         F = self.F
+        trophy = False
         if right:
             audio.play("correct")
             trophy = self.save.hard_clear(self.LEVEL_ID, time_left=secs)
@@ -206,9 +207,8 @@ class HardLevel(tk.Frame):
                                       "Correct, with %s to spare!" % fmt_clock(secs))
             text = "One attempt, no hints, against the clock: well done."
             if trophy:
-                text += ("\n\nYou cleared every hard level and earned the TROPHY! It now "
-                         "sits on the table on the main menu, and starting a new game "
-                         "will no longer lock any level.")
+                self.save.set_flag("trophy_pending")      # the menu shows TrophyScreen
+                text += "\n\nThat was the last one: every hard level is cleared!"
             else:
                 left = [l for l in progress.HARD_LEVELS if not self.save.hard_cleared(l)]
                 if left:
@@ -224,8 +224,8 @@ class HardLevel(tk.Frame):
                     "new specs." % answer_text)
         tk.Label(body, text=text, bg=C["panel2"], fg=C["text"], font=F["small"],
                  wraplength=px(500), justify="left").pack(anchor="w", pady=(0, 14))
-        RetroButton(body, "BACK TO MENU", self.app.show_menu,
-                    font=F["btn"]).pack(anchor="e")
+        RetroButton(body, "CONTINUE >" if right and trophy else "BACK TO MENU",
+                    self.app.show_menu, font=F["btn"]).pack(anchor="e")
 
     def confirm_leave(self):
         if self.done:

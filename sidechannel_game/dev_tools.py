@@ -13,7 +13,8 @@ off afterwards to see the game exactly as a student would.
   * 0 erases the part's record
 
 Hard mode: UNLOCK HARD switches it on, CLEAR HARD marks all three hard
-levels cleared (the trophy), RESET HARD erases hard mode and the trophy.
+levels cleared (the trophy), RESET HARD erases hard mode and the trophy,
+TROPHY SCREEN clears hard mode and shows the screen that hands over the trophy.
 """
 
 import tkinter as tk
@@ -81,7 +82,8 @@ class DevTools(tk.Frame):
         row3 = tk.Frame(body, bg=C["panel2"])
         row3.pack(fill="x", pady=(10, 0))
         for text, cmd in (("UNLOCK HARD", self.hard_unlock), ("CLEAR HARD", self.hard_clear),
-                          ("RESET HARD", self.hard_reset)):
+                          ("RESET HARD", self.hard_reset),
+                          ("TROPHY SCREEN >", self.trophy_screen)):
             RetroButton(row3, text, cmd, kind="bad", font=self.F["small"]).pack(
                 side="left", padx=(0, 6))
         row2 = tk.Frame(body, bg=C["panel2"])
@@ -160,6 +162,14 @@ class DevTools(tk.Frame):
             self.save.hard_clear(lid, time_left=0)
         self.close()
         self.app.show_menu(message="DEV: ALL HARD LEVELS CLEARED (TROPHY)")
+
+    def trophy_screen(self):
+        """Clear every hard level (as CLEAR HARD) and show the trophy screen."""
+        self.save.unlock_hard()
+        for lid in progress.HARD_LEVELS:
+            self.save.hard_clear(lid, time_left=0)
+        self.close()
+        self.app.show_trophy()
 
     def hard_reset(self):
         self.save.data.pop("hard", None)
