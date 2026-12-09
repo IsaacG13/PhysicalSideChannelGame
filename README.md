@@ -17,11 +17,11 @@ Levels 1 - 3 involve trace based challenges that are followed up with short resp
 
 ## Final presentation - 5 minute MP3
 
-Final presentation audio mp3: [ECE576-FinalPresentation-Gonzalez-Aghazadeh.mp3](presentation/ECE576-FinalPresentation-Gonzalez-Aghazadeh.mp3)
+Final Presentation Audio MP3: [ECE576-FinalPresentation-Gonzalez-Aghazadeh.mp3](presentation/ECE576-FinalPresentation-Gonzalez-Aghazadeh.mp3)
 
 ## Final write-up - PDF report
 
-Final write-up pdf: [ECE576-FinalWriteUp-Gonzalez-Aghazadeh.pdf](report/ECE576-FinalWriteUp-Gonzalez-Aghazadeh.pdf)
+Final Write-Up PDF: [ECE576-FinalWriteUp-Gonzalez-Aghazadeh.pdf](report/ECE576-FinalWriteUp-Gonzalez-Aghazadeh.pdf)
 
 ## Quick start
 
