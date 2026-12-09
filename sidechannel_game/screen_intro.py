@@ -251,7 +251,10 @@ class IntroScreen(tk.Frame):
         # reading pages use a larger body font than the rest of the game
         self.read_fonts = {**self.F, "body": font(14), "bodyb": font(14, True)}
         self.pages = self.content()
-        self.practice = self.save.is_complete(self.LEVEL_ID, real=True)   # replay: no record
+        # Replaying after full marks is practice (nothing recorded). Replaying a
+        # passed level without full marks keeps whichever score is better.
+        self.practice = self.save.is_perfect(self.LEVEL_ID, real=True)
+        self.replay = not self.practice and self.save.is_complete(self.LEVEL_ID, real=True)
         self.index = 0
         self.tf_results = {}                             # page index -> answered correctly?
         self._images = []                                # keep PhotoImages alive
@@ -266,8 +269,9 @@ class IntroScreen(tk.Frame):
                 self.tf[i] = pool[self.tf_idx[i]]
 
         _, right = topbar(self, self.F, self.KICKER, self.SUBTITLE, self.app.show_menu)
-        if self.practice:
-            tk.Label(right, text="REPLAY: RECORD NOT CHANGED", bg=C["bg"], fg=C["muted"],
+        if self.practice or self.replay:
+            tk.Label(right, text="REPLAY: RECORD NOT CHANGED" if self.practice
+                     else "REPLAY: YOUR BEST SCORE IS KEPT", bg=C["bg"], fg=C["muted"],
                      font=self.F["label"]).pack(anchor="e")
         self.page_lbl = tk.Label(right, text="", bg=C["bg"], fg=C["text"], font=self.F["bodyb"])
         self.page_lbl.pack(anchor="e")
@@ -417,11 +421,18 @@ class IntroScreen(tk.Frame):
         correct = sum(self.tf_results.values())
         total = sum(1 for p in self.pages if "tf" in p)
         score, max_score = correct * TF_POINTS, total * TF_POINTS
+        if self.replay:
+            best = self.save.result(self.LEVEL_ID, real=True)
+            if not (progress.passed(score, max_score) and score > best[0]):
+                audio.play("click")
+                self.app.show_menu(message="%d/%d - YOUR BEST SCORE OF %d/%d IS KEPT"
+                                   % (score, max_score, best[0], best[1]), seconds=5)
+                return
         if progress.passed(score, max_score):
             self.save.mark_complete(self.LEVEL_ID, tf_correct=correct, tf_total=total,
                                     score=score, max_score=max_score)
             audio.play("correct")
-            self.app.show_menu(message=self.pass_message(), seconds=5)
+            self.after_pass()
         else:
             audio.play("wrong")
             self.save.fail_level(self.LEVEL_ID, score, max_score)
@@ -429,6 +440,10 @@ class IntroScreen(tk.Frame):
 
     def pass_message(self):
         return self.PASS_MESSAGE
+
+    def after_pass(self):
+        """Where the player goes after passing (the Review overrides this)."""
+        self.app.show_menu(message=self.pass_message(), seconds=5)
 
     def destroy(self):
         for seq in ("<Left>", "<Right>"):

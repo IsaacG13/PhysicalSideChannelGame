@@ -1,5 +1,5 @@
 """
-screen_power.py -- Levels 2 and 3 (PROTOTYPES): power-trace attacks, in the
+screen_power.py -- Levels 2 and 3: power-trace attacks, in the
 retro style. Playable for demonstrations; still under development.
 
     Level 2  Simple power analysis: read all 16 key bits from ONE clean trace.
@@ -98,7 +98,7 @@ class PowerLevelScreen(tk.Frame):
             self.key = rec.get("key", self.key)  # the key part A was played with
 
         # --- top bar ------------------------------------------------------------------
-        kicker = "LEVEL %s  -  %s  -  PROTOTYPE" % (
+        kicker = "LEVEL %s  -  %s" % (
             self.tag, "TRACE CHALLENGE" if part == "a" else "SHORT RESPONSE")
         self.bar, right = topbar(self, self.F, kicker, "", self.app.show_menu)
         tools = tk.Frame(self.bar, bg=C["bg"])
@@ -602,9 +602,8 @@ class PowerLevelScreen(tk.Frame):
                  anchor="w").pack(fill="x", pady=pady)
 
     def show_help(self):
-        body, close = self._modal("HOW TO PLAY  ·  PROTOTYPE", self.rules["lab_title"])
-        steps = ["This level is a PROTOTYPE: it is playable for demonstrations and "
-                 "still under development.", self.rules["brief"]]
+        body, close = self._modal("HOW TO PLAY", self.rules["lab_title"])
+        steps = [self.rules["brief"]]
         if self.NOISY:
             steps.append("Use ACQUIRE to collect traces (budget: %d per lock). The plot shows "
                          "their average. Switch locks with the buttons above the plot."
@@ -643,7 +642,12 @@ class PowerLevelScreen(tk.Frame):
             self._para(body, "The full explanation unlocks after you submit your written "
                        "explanation.", C["muted"], pady=(2, 12))
         else:
-            for p in self.rules["explanation"]:
+            # the model answer to the question this player was asked in part B
+            q = question_pools.answered(self.save, self.LEVEL_ID, self.question)
+            self._para(body, "THE QUESTION", C["amber"], self.F["label"], pady=(4, 2))
+            self._para(body, q["question"], C["muted"])
+            self._para(body, "A MODEL ANSWER", C["amber"], self.F["label"], pady=(4, 2))
+            for p in q["explanation"]:
                 self._para(body, p)
         RetroButton(body, "GOT IT", close, font=self.F["btn"]).pack(anchor="e", pady=(6, 0))
 
@@ -752,6 +756,7 @@ class PowerLevelScreen(tk.Frame):
                                         question=self.q_index)
             else:                                  # failed: a new question next time
                 self.save.fail_level(self.b_id, self.sa_points, self.sa_max)
+                self.save.update_level(self.b_id, question=self.q_index)
 
         tk.Label(self.sa_result, text="Explanation: %d / %d points"
                  % (self.sa_points, self.sa_max),

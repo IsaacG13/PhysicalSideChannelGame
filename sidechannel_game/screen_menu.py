@@ -30,7 +30,7 @@ import numpy as np
 import audio
 import pixelfont
 import scene_art
-from progress import LEVELS, PROTOTYPE_LEVELS, SUBLEVELS, level_name
+from progress import LEVELS, SUBLEVELS, level_name
 from retro import C, array_to_photo, rgb
 
 MIN_W, MIN_H = scene_art.SCENE_W, scene_art.SCENE_H   # smallest design size (art pixels)
@@ -273,9 +273,6 @@ class MenuScreen(tk.Frame):
                             outline=INK if unlocked else None)
         score = "SCORE " + self.save.score_text(lid)
         pixelfont.draw_text(buf, LIST_X, y + 9, score, score_color)
-        if unlocked and lid in PROTOTYPE_LEVELS:        # playable, still in development
-            pixelfont.draw_text(buf, LIST_X + pixelfont.text_size(score)[0] + 6, y + 9,
-                                "*PROTOTYPE*", CYAN, outline=INK)
 
         icon_x = LIST_X + name_w + 6
         if not unlocked:
@@ -432,6 +429,10 @@ class MenuScreen(tk.Frame):
             audio.play("wrong")
             self._popup_say("LOCKED: PASS %s FIRST" % rows[i - 1][1].split(" - ")[0])
             return
+        if self.save.is_closed(sub):             # full marks: the green check is final
+            audio.play("wrong")
+            self._popup_say("COMPLETED WITH FULL MARKS")
+            return
         if self.save.is_complete(sub, real=True) and not self.save.is_perfect(sub):
             # Replaying a passed part would only be practice (not recorded), so a
             # better score would be lost: treat it as a retry, with the same
@@ -569,6 +570,10 @@ class MenuScreen(tk.Frame):
         if lid in SUBLEVELS:                    # levels 1-3: choose part A or B
             audio.play("click")
             self.open_popup(lid)
+            return
+        if self.save.is_closed(lid):            # full marks (never the Introduction)
+            audio.play("wrong")
+            self.say("COMPLETED WITH FULL MARKS")
             return
         audio.play("click")
         self.app.open_level(lid)

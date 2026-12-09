@@ -9,8 +9,8 @@ power it draws.
 |---|---|---|
 | Introduction | What side channels and leakage are (reading + true/false checks) | Playable |
 | Level 1: Timing | Count the 1 bits of a square-and-multiply key from execution times | Playable |
-| Level 2: SPA | Read all 16 key bits from one power trace | Prototype (playable, in development) |
-| Level 3: SPA Advanced | Average noisy traces; compare with a protected lock | Prototype (playable, in development) |
+| Level 2: SPA | Read all 16 key bits from one power trace | Playable |
+| Level 3: SPA Advanced | Average noisy traces; compare with a protected lock | Playable |
 | Review | Recap of Levels 1-3 and six true/false questions (two per level) | Playable |
 
 ## Quick start
@@ -112,7 +112,15 @@ automatically.
   shows a red circular arrow. Click it once to see "Retry level? This will erase your
   previous attempt", and click it again to reset the part and start it. Retrying a
   trace challenge scrambles the seed; retrying a short response draws a different
-  question. A part with full marks shows a green check mark instead.
+  question. A part with full marks shows a green check mark instead, and can't be
+  played again: full marks are final. Clicking the name of a part without full marks
+  asks for the same confirmation.
+- **Replaying:** the Introduction can always be replayed (with full marks it is
+  practice and nothing is recorded). A passed Introduction or Review without full
+  marks can be replayed, and only a better score replaces the old one. The Review
+  with full marks can't be entered again.
+- **Explanations:** after submitting a short response, SEE FULL EXPLANATION shows the
+  question you answered and a model answer to that exact question.
 - **Scoring:**
   - Introduction: 5 points per true/false question (10 in total, 70% to pass).
   - Levels 1-3: 3 for the trace challenge + 7 for the short response (10 in total).
@@ -125,7 +133,12 @@ automatically.
   - Review: each of the 6 true/false pages draws from a pool of 4 (24 in total).
     Questions 1-2 are about Level 1, 3-4 about Level 2 and 5-6 about Level 3.
 - **Finishing:** when every level is passed, the padlock on the main menu opens and
-  its blinking LED turns from red to green.
+  its blinking LED turns from red to green. Passing the Review then shows a
+  congratulations screen with the score of every level:
+  - all levels with full marks: congratulations on a perfect run, with no hints;
+  - otherwise: congratulations, and a challenge to go back and get maximum points
+    everywhere. If a later retry completes the perfect run, the perfect-run screen
+    is shown once when you return to the menu.
 - **Sound:** the SOUND and MUSIC icons in the top-right of the main menu switch the
   effects and the background music on and off. Inside a level, press **Esc** to open
   the audio menu with the same two switches. Press Esc again (or RESUME) to close it.
@@ -168,7 +181,8 @@ All code lives in `sidechannel_game/`:
 | `audio_menu.py` | The Esc audio menu shown inside levels |
 | `screen_level1.py` | Level 1 (timing attack): part A (lab) and part B (short response) |
 | `game_with_hints.py` | Level 1 simulation, hints and short-answer scoring |
-| `screen_power.py`, `power_rules.py` | Levels 2 and 3 (prototypes): parts A and B, and their text and hints |
+| `screen_power.py`, `power_rules.py` | Levels 2 and 3: parts A and B, and their text and hints |
+| `screen_congrats.py` | The congratulations screen after the Review (perfect run or challenge) |
 | `config.py` | Tunable numbers: key, timing jitter, batch sizes, attempts, power-trace model |
 | `sim.py` | Power-trace model for Levels 2 and 3 |
 | `progress.py` | Save file, scores, pass mark, unlocking |

@@ -15,7 +15,7 @@ Files
     retro_game.py     this file: window + moving between screens
     screen_menu.py    main menu          screen_seed.py   seed entry
     screen_intro.py   introduction       screen_level1.py Level 1 (timing)
-    screen_power.py   Levels 2 and 3 (power traces, PROTOTYPES; rules in power_rules.py)
+    screen_power.py   Levels 2 and 3 (power traces; rules in power_rules.py)
     intro_content.py  the text of the introduction (easy to edit)
     game_with_hints.py  Level 1 simulation, hints and scoring (reused as-is)
     retro.py          colours, fonts, widgets      pixelfont.py, scene_art.py  pixel art
@@ -114,11 +114,22 @@ class App:
 
     # -------------------------------------------------------------- screens
     def show_menu(self, message=None, seconds=3.5):
+        if (not self.save.flag("congrats_perfect") and not self.save.dev_mode
+                and self.save.all_perfect(real=True)):
+            self.show_congrats()          # a retry just completed the perfect run
+            return
         from screen_menu import MenuScreen
         self._swap(lambda parent: MenuScreen(parent, self))
         if message:
             screen = self.screen
             self.root.after(150, lambda: screen.winfo_exists() and screen.say(message, seconds))
+
+    def show_congrats(self):
+        """After the Review once every level is passed (screen_congrats.py)."""
+        from screen_congrats import CongratsScreen
+        if self.save.all_perfect(real=True):
+            self.save.set_flag("congrats_perfect")
+        self._swap(lambda parent: CongratsScreen(parent, self))
 
     def fail_message(self, level_id, new_seed=None):
         """Menu message after a failed level (shown instead of 'UNLOCKED!')."""
@@ -145,16 +156,23 @@ class App:
         """Open a level, or one part of Levels 1-3 ("level1a" = trace
         challenge, "level1b" = short response). retry_seed: the new seed after
         a retry from the menu (shown in the level)."""
+        if self.save.is_closed(level_id):
+            # full marks are final (e.g. "CONTINUE TO LEVEL 1B" when 1B is
+            # already perfect): back to the menu instead
+            from progress import level_name
+            self.show_menu(message="%s IS ALREADY COMPLETE\nWITH FULL MARKS"
+                           % level_name(level_id).split(" - ")[0])
+            return
         if level_id == "intro":
             from screen_intro import IntroScreen
             self._swap(lambda parent: IntroScreen(parent, self))
         elif level_id in ("level1a", "level1b"):
             from screen_level1 import Level1Screen
             self._swap(lambda parent: Level1Screen(parent, self, part=level_id[-1]))
-        elif level_id in ("level2a", "level2b"):              # prototype
+        elif level_id in ("level2a", "level2b"):
             from screen_power import Level2Screen
             self._swap(lambda parent: Level2Screen(parent, self, part=level_id[-1]))
-        elif level_id in ("level3a", "level3b"):              # prototype
+        elif level_id in ("level3a", "level3b"):
             from screen_power import Level3Screen
             self._swap(lambda parent: Level3Screen(parent, self, part=level_id[-1]))
         elif level_id == "review":

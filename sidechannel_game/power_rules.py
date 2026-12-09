@@ -1,5 +1,5 @@
 """
-power_rules.py -- the rules of Levels 2 and 3 (PROTOTYPES): questions, hints
+power_rules.py -- the rules of Levels 2 and 3: questions, hints
 and the short-answer rubric. The screens are in screen_power.py; the power
 traces come from sim.py, tuned in config.py.
 
@@ -50,7 +50,7 @@ RX = {k: re.compile(v, re.IGNORECASE) for k, v in _T.items()}
 LEVELS = {
     "level2": {
         "name": "LEVEL 2: SPA",
-        "kicker": "LEVEL 2  -  SIMPLE POWER ANALYSIS  -  PROTOTYPE",
+        "kicker": "LEVEL 2  -  SIMPLE POWER ANALYSIS",
         "lab_title": "Read the key from one trace",
         "brief": (
             "Your probe now measures the lock's power supply: each operation shows "
@@ -94,7 +94,7 @@ LEVELS = {
     },
     "level3": {
         "name": "LEVEL 3: SPA ADVANCED",
-        "kicker": "LEVEL 3  -  NOISE AND PROTECTION  -  PROTOTYPE",
+        "kicker": "LEVEL 3  -  NOISE AND PROTECTION",
         "lab_title": "Average the noise away",
         "brief": (
             "The probe is noisy now: one trace is buried in noise as large as the "
