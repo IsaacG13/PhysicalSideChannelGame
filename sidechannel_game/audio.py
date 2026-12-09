@@ -12,7 +12,14 @@ Sounds (files in assets/sounds/):
     correct    a right answer or a passed level         correct.mp3
     wrong      a wrong answer, refused input, a failed  wrong.mp3
                level, a locked level
+    tick       one clock tick, played every second by   tick.mp3
+               the hard-mode timer (one 1-second slice
+               of the file, starting on its loud tick)
+    sad        the hard-mode clock ran out              sad_trumpet.mp3
+    win_perfect  congratulations, perfect run           win_perfect.mp3
+    win_passed   congratulations, every level passed    win_passed.mp3
     music      background track, looped                 music.mp3
+               (hard mode: hard_music.mp3, see set_track)
 
 Background music: the first play starts at full volume. Near the end of the
 track it fades down (FADE_OUT_SECONDS, to FADE_FLOOR of full volume); when the
@@ -38,10 +45,14 @@ except Exception as exc:                # pygame not installed -> silent game
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOUND_DIR = os.path.join(HERE, "assets", "sounds")
-SOUND_FILES = {"click": "click.mp3", "correct": "correct.mp3", "wrong": "wrong.mp3"}
-MUSIC_FILE = "music.mp3"
+SOUND_FILES = {"click": "click.mp3", "correct": "correct.mp3", "wrong": "wrong.mp3",
+               "tick": "tick.mp3", "sad": "sad_trumpet.mp3",
+               "win_perfect": "win_perfect.mp3", "win_passed": "win_passed.mp3"}
+MUSIC_FILES = {"normal": "music.mp3", "hard": "hard_music.mp3"}
+MUSIC_FILE = MUSIC_FILES["normal"]
 
-SFX_VOLUME = {"click": 0.6, "correct": 0.7, "wrong": 0.7}
+SFX_VOLUME = {"click": 0.6, "correct": 0.7, "wrong": 0.7, "tick": 0.6, "sad": 0.8,
+              "win_perfect": 0.8, "win_passed": 0.8}
 MUSIC_VOLUME = 0.35          # full background-music volume (0..1)
 FADE_OUT_SECONDS = 8.0       # the fade-down starts this long before the track ends
 FADE_IN_SECONDS = 5.0        # fade-up when the loop restarts
@@ -54,6 +65,8 @@ _state = {
     "save": None,            # SaveData (for the on/off settings)
     "sounds": {},
     "music_len": None,       # track length in seconds (measured in the background)
+    "music_lens": {},        # the same, per track
+    "track": "normal",       # which of MUSIC_FILES is loaded
     "music_on": False,       # is the track supposed to be playing?
     "looped": False,         # has the track restarted at least once?
 }
@@ -76,10 +89,11 @@ def init(root, save):
     try:
         pygame.mixer.init()
         for name, filename in SOUND_FILES.items():
-            snd = _trim_silence(pygame.mixer.Sound(os.path.join(SOUND_DIR, filename)))
+            snd = pygame.mixer.Sound(os.path.join(SOUND_DIR, filename))
+            snd = _one_tick(snd) if name == "tick" else _trim_silence(snd)
             snd.set_volume(SFX_VOLUME.get(name, 0.7))
             _state["sounds"][name] = snd
-        pygame.mixer.music.load(os.path.join(SOUND_DIR, MUSIC_FILE))
+        pygame.mixer.music.load(os.path.join(SOUND_DIR, MUSIC_FILES[_state["track"]]))
     except Exception as exc:            # no audio device / missing file
         _state["ready"] = False
         _warn("could not start audio (%s: %s)" % (type(exc).__name__, exc))
@@ -114,17 +128,48 @@ def _trim_silence(snd, threshold=0.02, keep_ms=5):
         return snd
 
 
-def _measure_music():
+def _one_tick(snd, seconds=1.0):
+    """tick.mp3 is a clock that ticks loudly once a second (with quiet
+    in-between ticks). Keep exactly one second of it, starting on the first
+    loud tick, so playing it once per second stays in time with the timer."""
     try:
-        _state["music_len"] = pygame.mixer.Sound(
-            os.path.join(SOUND_DIR, MUSIC_FILE)).get_length()
+        import numpy as np
+        arr = pygame.sndarray.array(snd)
+        level = np.abs(arr.astype(np.int32))
+        if level.ndim > 1:
+            level = level.max(axis=1)
+        rate = pygame.mixer.get_init()[0]
+        loud = np.nonzero(level > 0.5 * max(1, int(level.max())))[0]
+        start = max(0, int(loud[0]) - rate * 5 // 1000) if len(loud) else 0
+        part = arr[start:start + int(rate * seconds * 0.97)]
+        return pygame.sndarray.make_sound(np.ascontiguousarray(part))
     except Exception:
-        _state["music_len"] = None      # no fade-out, the loop still works
+        return snd
+
+
+def _measure_music():
+    for name, filename in MUSIC_FILES.items():
+        try:
+            _state["music_lens"][name] = pygame.mixer.Sound(
+                os.path.join(SOUND_DIR, filename)).get_length()
+        except Exception:
+            _state["music_lens"][name] = None   # no fade-out, the loop still works
+    _state["music_len"] = _state["music_lens"].get(_state["track"])
 
 
 # --------------------------------------------------------------- sound effects
+def stop(name):
+    """Stop a sound effect that is playing (e.g. the clock tick)."""
+    snd = _state["sounds"].get(name)
+    if snd is not None:
+        try:
+            snd.stop()
+        except Exception:
+            pass
+
+
 def play(name):
-    """Play a sound effect ("click", "correct" or "wrong") if SOUND is on."""
+    """Play a sound effect (see SOUND_FILES) if SOUND is on."""
     if not _state["ready"] or _state["save"] is None or not _state["save"].setting("sfx"):
         return
     snd = _state["sounds"].get(name)
@@ -152,6 +197,24 @@ def set_music(on, fade_in=True):
             pygame.mixer.music.stop()
     except Exception:
         pass
+
+
+def set_track(name):
+    """Switch the background music: "normal" or "hard" (hard mode). Does
+    nothing if that track is already loaded."""
+    if name not in MUSIC_FILES or name == _state["track"]:
+        return
+    _state["track"] = name
+    _state["music_len"] = _state["music_lens"].get(name)
+    if not _state["ready"]:
+        return
+    try:
+        pygame.mixer.music.stop()
+        pygame.mixer.music.load(os.path.join(SOUND_DIR, MUSIC_FILES[name]))
+    except Exception:
+        return
+    if _state["music_on"]:
+        set_music(True, fade_in=False)
 
 
 def _envelope(pos):

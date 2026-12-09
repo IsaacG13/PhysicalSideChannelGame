@@ -73,6 +73,11 @@ def seed_for(student_id: str, level: str = "level1") -> int:
 @dataclass
 class TimingSimulator:
     student_id: str
+    # Hard mode seeds its own device specs and adds noise; normal play uses
+    # the config.py numbers.
+    t_s_us: float = T_S_US
+    t_m_us: float = T_M_US
+    jitter_us: float = JITTER_SIGMA_US
     rng: np.random.Generator = field(init=False)
     key: int = field(init=False)
 
@@ -98,8 +103,8 @@ class TimingSimulator:
     def run_batch(self, n: int) -> np.ndarray:
         """Total execution time (µs) of n independent runs."""
         n = int(np.clip(n, MIN_RUNS, MAX_RUNS))
-        base = KEY_BITS * T_S_US + self.ones * T_M_US
-        return base + self.rng.normal(0.0, JITTER_SIGMA_US, size=n)
+        base = KEY_BITS * self.t_s_us + self.ones * self.t_m_us
+        return base + self.rng.normal(0.0, self.jitter_us, size=n)
 
 
 def points_for_attempt(attempt: int) -> int:

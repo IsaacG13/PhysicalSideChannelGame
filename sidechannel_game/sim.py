@@ -40,8 +40,10 @@ def hamming_weight(x: int) -> int:
 class Target:
     """One student's smart lock: secret key, modulus, fixed input message."""
 
-    def __init__(self, seed: int):
+    def __init__(self, seed: int, samples_per_m=None):
         self.seed = seed
+        # Samples in one multiply block (hard mode seeds the M / S ratio).
+        self.samples_per_m = samples_per_m or cfg.SAMPLES_PER_M
 
         # Separate random streams: one decides the secrets, one the measurements.
         secret_rng = np.random.default_rng(seed)
@@ -115,7 +117,7 @@ class Target:
         parts = [np.zeros(cfg.PAD_SAMPLES)]
         for ops in iterations:
             for kind, hw in ops:
-                length = cfg.SAMPLES_PER_S if kind == "S" else cfg.SAMPLES_PER_M
+                length = cfg.SAMPLES_PER_S if kind == "S" else self.samples_per_m
                 parts.append(np.full(length, hw * cfg.AMPLITUDE_PER_HW_BIT))
             parts.append(np.zeros(cfg.GAP_SAMPLES))
         parts.append(np.zeros(cfg.PAD_SAMPLES))

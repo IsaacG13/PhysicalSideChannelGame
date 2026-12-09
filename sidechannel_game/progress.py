@@ -20,7 +20,13 @@ What is stored
     settings   sound-effects / music on-off, developer mode
     flags      small "have we shown this once" markers (e.g. the Level 1 tour)
                plus which pool questions were asked last (see pick_question)
+    hard       HARD MODE (unlocked by a perfect game): whether it is unlocked
+               and showing, its own seed (which decides the device specs S
+               and M and the keys), which hard levels were cleared, and the
+               trophy. It survives NEW GAME; only a complete reset erases it.
 """
+
+import hashlib
 
 import json
 import os
@@ -72,6 +78,25 @@ PASS_FRACTION = 0.70
 # Levels whose data comes from the seed. Failing one of these gives the player a
 # NEW random seed (new key), so a level can't be brute-forced by replaying it.
 SEEDED_LEVELS = TRACE_PARTS
+
+
+# Hard mode: only the three trace challenges, one attempt, one minute each.
+# The device specs come from the hard seed: S takes HARD_S_RANGE µs and M is
+# HARD_RATIO_RANGE times S. Noise is HARD_NOISE times the normal level.
+HARD_LEVELS = ("level1", "level2", "level3")
+HARD_S_RANGE = (132, 156)            # µs, whole numbers
+HARD_RATIO_RANGE = (1.23, 1.45)      # M = ratio x S, two decimals
+HARD_NOISE = 1.2                     # +20% noise on every level
+HARD_SECONDS = 60                    # the clock on every hard level
+
+
+def hard_specs(seed):
+    """(S in µs, M / S ratio) for a hard-mode seed."""
+    digest = hashlib.sha256(("hard-specs|%s" % seed).encode("utf-8")).digest()
+    rng = random.Random(int.from_bytes(digest[:8], "big"))
+    t_s = rng.randint(*HARD_S_RANGE)
+    ratio = round(rng.uniform(*HARD_RATIO_RANGE), 2)
+    return t_s, ratio
 
 
 def level_name(level_id):
@@ -209,11 +234,16 @@ class SaveData:
     def has_game(self):
         return bool(self.data.get("seed"))
 
-    def new_game(self, seed):
-        """Start over with a new seed: progress is wiped, settings are kept."""
+    def new_game(self, seed, everything=False):
+        """Start over with a new seed: progress is wiped, settings are kept.
+        Hard mode (and the trophy) is kept too, unless everything=True: the
+        seed screen's RESET COMPLETELY option."""
         settings = self.data.get("settings", _blank()["settings"])
+        hard = self.data.get("hard")
         self.data = _blank()
         self.data["settings"] = settings
+        if hard and not everything:
+            self.data["hard"] = hard
         self.data["seed"] = clean_seed(seed)
         self.save()
 
@@ -283,7 +313,7 @@ class SaveData:
         """Levels unlock in order; part B unlocks when part A is passed. Once
         unlocked, a level stays unlocked (retrying an earlier part doesn't lock
         it again)."""
-        if self.dev_mode:                    # developer mode: everything is open
+        if self.dev_mode or self.has_trophy:   # dev mode / hard-mode trophy: all open
             return True
         if level_id in self.data["flags"].get("unlocked", []):
             return True
@@ -372,6 +402,80 @@ class SaveData:
         if level_id in MAX_SCORES:
             return "0/%d" % MAX_SCORES[level_id]
         return PLACEHOLDER_SCORE
+
+    # -------------------------------------------------------------- hard mode
+    @property
+    def hard(self):
+        return self.data.setdefault("hard", {})
+
+    @property
+    def hard_unlocked(self):
+        """Earned with a perfect game; the menu then offers the mode toggle."""
+        return bool(self.data.get("hard", {}).get("unlocked"))
+
+    @property
+    def hard_active(self):
+        """Is the menu showing hard mode right now?"""
+        return self.hard_unlocked and bool(self.data.get("hard", {}).get("active"))
+
+    @property
+    def has_trophy(self):
+        """Every hard level cleared. Shown on the menu table in both modes;
+        from then on a new game keeps every level open."""
+        return bool(self.data.get("hard", {}).get("trophy"))
+
+    def unlock_hard(self):
+        """Unlock hard mode (and switch to it). Gives it a seed the first time."""
+        h = self.hard
+        h["unlocked"] = True
+        h.setdefault("seed", random_seed())
+        h.setdefault("levels", {})
+        self.set_hard_active(True)
+
+    def set_hard_active(self, on):
+        h = self.hard
+        h["active"] = bool(on) and self.hard_unlocked
+        if h["active"]:
+            h.setdefault("seed", random_seed())
+            h.setdefault("levels", {})
+        self.save()
+
+    @property
+    def hard_seed(self):
+        h = self.hard
+        if not h.get("seed"):
+            h["seed"] = random_seed()
+        return h["seed"]
+
+    @property
+    def hard_specs(self):
+        """(S in µs, M / S ratio) of the current hard seed."""
+        return hard_specs(self.hard_seed)
+
+    def hard_cleared(self, level_id):
+        return bool(self.hard.get("levels", {}).get(level_id, {}).get("cleared"))
+
+    def hard_clear(self, level_id, **fields):
+        """Record a cleared hard level. Returns True if that earned the trophy."""
+        levels = self.hard.setdefault("levels", {})
+        levels[level_id] = {"cleared": True, **fields}
+        new_trophy = not self.has_trophy and all(self.hard_cleared(l) for l in HARD_LEVELS)
+        if new_trophy:
+            self.hard["trophy"] = True
+        self.save()
+        return new_trophy
+
+    def hard_fail(self, level_id):
+        """A failed hard level (wrong answer, time up, or left early): the hard
+        seed changes, so the specs S and M and every key change too. Cleared
+        levels stay cleared. Returns the new (S, ratio)."""
+        h = self.hard
+        rec = h.setdefault("levels", {}).setdefault(level_id, {})
+        rec["fails"] = int(rec.get("fails", 0)) + 1
+        h["seed"] = random_seed()
+        h["reseeded"] = True                  # the menu points out the new specs
+        self.save()
+        return self.hard_specs
 
     # --------------------------------------------------------------- settings
     def setting(self, name):
