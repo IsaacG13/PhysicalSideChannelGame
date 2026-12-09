@@ -80,14 +80,14 @@ PASS_FRACTION = 0.70
 SEEDED_LEVELS = TRACE_PARTS
 
 
-# Hard mode: only the three trace challenges, one attempt, one minute each.
+# Hard mode: only the three trace challenges, one attempt, against the clock.
 # The device specs come from the hard seed: S takes HARD_S_RANGE µs and M is
 # HARD_RATIO_RANGE times S. Noise is HARD_NOISE times the normal level.
 HARD_LEVELS = ("level1", "level2", "level3")
 HARD_S_RANGE = (132, 156)            # µs, whole numbers
 HARD_RATIO_RANGE = (1.23, 1.45)      # M = ratio x S, two decimals
 HARD_NOISE = 1.2                     # +20% noise on every level
-HARD_SECONDS = 60                    # the clock on every hard level
+HARD_SECONDS = {"level1": 10, "level2": 60, "level3": 90}   # each hard level's clock
 
 
 def hard_specs(seed):
@@ -237,13 +237,23 @@ class SaveData:
     def new_game(self, seed, everything=False):
         """Start over with a new seed: progress is wiped, settings are kept.
         Hard mode (and the trophy) is kept too, unless everything=True: the
-        seed screen's RESET COMPLETELY option."""
-        settings = self.data.get("settings", _blank()["settings"])
-        hard = self.data.get("hard")
+        seed screen's RESET COMPLETELY option. With the trophy, a re-seed keeps
+        all progress as well (finished levels remember the seed they were
+        played with, so their read-only review still matches)."""
+        old = self.data
+        settings = old.get("settings", _blank()["settings"])
+        hard = old.get("hard")
         self.data = _blank()
         self.data["settings"] = settings
         if hard and not everything:
             self.data["hard"] = hard
+            if hard.get("trophy"):
+                for key in ("levels", "flags"):
+                    if key in old:
+                        self.data[key] = old[key]
+                for rec in self.data["levels"].values():
+                    if old.get("seed"):
+                        rec.setdefault("seed", old["seed"])
         self.data["seed"] = clean_seed(seed)
         self.save()
 

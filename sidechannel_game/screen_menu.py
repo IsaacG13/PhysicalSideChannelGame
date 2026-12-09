@@ -53,7 +53,7 @@ MESSAGE_MAX_W = 196          # long messages wrap so they stay clear of the boar
 BOTTOM_FROM_EDGE = 11        # the SEED / NEW GAME row sits this far above the bottom
 DEV_Y = 40                   # DEV MODE toggle (right edge, beside "ATTACK!")
 HARD_DEV_Y = 62              # ... in hard mode, below the longer title
-SPECS_Y = 76                 # hard mode: the device-specs box (right edge)
+SPECS_ABOVE_TABLE = 34       # hard mode: the device-specs box, above the board
 FRAME_MS = 275               # animation step (trophy sparkle); the LED blinks every 2
 ESC_HINT_Y = 58              # "press esc ..." hint (right edge, above the board)
 ESC_HINT = ["PRESS ESC WHEN IN", "A LEVEL TO OPEN", "THE AUDIO MENU"]
@@ -216,8 +216,11 @@ class MenuScreen(tk.Frame):
         pixelfont.draw_text(buf, TITLE_X, TITLE_Y1, "SIDE-CHANNEL", AMBER, scale=3,
                             outline=INK, shadow=AMBER_DK, shadow_offset=2)
         if self.hard:
-            pixelfont.draw_text(buf, TITLE_X, TITLE_Y2, "ATTACK! - HARD", RED, scale=3,
-                                outline=INK, shadow=RED_DK, shadow_offset=2)
+            x = TITLE_X                    # "ATTACK! -HARD": hyphen tight on HARD
+            for part, gap in (("ATTACK!", 9), ("-", 3), ("HARD", 0)):
+                pixelfont.draw_text(buf, x, TITLE_Y2, part, RED, scale=3,
+                                    outline=INK, shadow=RED_DK, shadow_offset=2)
+                x += pixelfont.text_size(part, scale=3)[0] + gap
         else:
             pixelfont.draw_text(buf, TITLE_X, TITLE_Y2, "ATTACK!", CYAN, scale=3,
                                 outline=INK, shadow=CYAN_DK, shadow_offset=2)
@@ -239,12 +242,20 @@ class MenuScreen(tk.Frame):
         pixelfont.draw_text(buf, 12, bottom_y, seed_text, MUTED, outline=INK)
         sx = 12 + pixelfont.text_size(seed_text)[0] + 14
         confirming = now < self.confirm_until
-        label = "ERASE PROGRESS? CLICK AGAIN" if confirming else "NEW GAME"
+        if not confirming:
+            label = "NEW GAME"
+        elif self.save.has_trophy:          # the trophy keeps every level open
+            label = "DOES NOT ERASE PROGRESS - CLICK AGAIN?"
+        else:
+            label = "ERASE PROGRESS? CLICK AGAIN"
         hot = self.hover_icon == "new"
         color = BAD if confirming else (AMBER_HI if hot else AMBER)
         w, h = pixelfont.text_size(label)
-        pixelfont.draw_text(buf, sx, bottom_y, label, color, outline=INK)
-        self.hit.append(("new", None, sx - 2, bottom_y - 3, sx + w + 2, bottom_y + h + 3))
+        nx, ny = sx, bottom_y
+        if nx + w > self.sw - 4:                        # too long: one row up
+            nx, ny = 12, bottom_y - 11
+        pixelfont.draw_text(buf, nx, ny, label, color, outline=INK)
+        self.hit.append(("new", None, nx - 2, ny - 3, nx + w + 2, ny + h + 3))
         if self.save.hard_unlocked and not confirming:   # switch normal / hard mode
             label = "NORMAL MODE" if self.hard else "HARD MODE"
             mw = pixelfont.text_size(label)[0]
@@ -270,18 +281,20 @@ class MenuScreen(tk.Frame):
         return buf
 
     def _draw_specs(self, buf):
-        """Hard mode: the seeded device specs, in a small box on the right.
-        It flashes for a few seconds after a reseed."""
+        """Hard mode: the seeded device specs, in a small box under the lamp,
+        right above the board. It flashes for a few seconds after a reseed."""
         t_s, ratio = self.save.hard_specs
-        lines = ["DEVICE SPECS", "S  %d US" % t_s, "M  %.2f X S" % ratio]
+        lines = ["DEVICE SPECS", "M: %.2f" % ratio, "S: %d µs" % t_s]
         tw = max(pixelfont.text_size(t)[0] for t in lines)
-        x1 = self.sw - 4
-        x0 = x1 - tw - 7
-        y0, y1 = SPECS_Y - 4, SPECS_Y + 9 * len(lines) + 1
+        lay = scene_art.layout(self.sw, self.sh)
+        x0 = lay["lamp_x"] - (tw + 7) // 2
+        x1 = x0 + tw + 7
+        top = lay["table_y"] - SPECS_ABOVE_TABLE
+        y0, y1 = top - 4, top + 9 * len(lines) + 1
         flash = time.time() < self.specs_flash_until and self.led_on
         box(buf, x0, y0, x1, y1, AMBER_HI if flash else RED, fill=(40, 8, 16))
         for k, line in enumerate(lines):
-            pixelfont.draw_text(buf, x0 + 4, SPECS_Y + 9 * k, line,
+            pixelfont.draw_text(buf, x0 + 4, top + 9 * k, line,
                                 RED if k == 0 else CREAM)
 
     def _draw_dev_toggle(self, buf):
@@ -342,8 +355,7 @@ class MenuScreen(tk.Frame):
         pixelfont.draw_text(buf, LIST_X, y, name, AMBER_HI if selected else CREAM, outline=INK)
         pixelfont.draw_text(buf, tag_x, y, "HARD", RED, outline=INK)
         cleared = self.save.hard_cleared(lid)
-        pixelfont.draw_text(buf, LIST_X, y + 9, "TRACE CHALLENGE  %s" % (
-            "CLEARED" if cleared else "1 MIN"), AMBER if selected else MUTED)
+        pixelfont.draw_text(buf, LIST_X, y + 9, "TRACE CHALLENGE", AMBER if selected else MUTED)
         if cleared:
             pixelfont.draw_bitmap(buf, tag_x + tag_w + 5, y, CHECK_ICON, {"#": GOOD})
         self.hit.append(("level", i, 8, y - 3, tag_x + tag_w + 18, y + 16))
@@ -463,7 +475,7 @@ class MenuScreen(tk.Frame):
                                 outline=None if locked else INK)
             score = "SCORE " + self.save.score_text(sub)
             if self.hard:
-                score = "HARD  1 ATTEMPT  " + ("CLEARED" if state == "perfect" else "1 MIN")
+                score = "HARD  1 ATTEMPT"
             if locked:
                 score += "  LOCKED"
             elif self.save.is_failed(sub) and not self.hard:
@@ -745,7 +757,10 @@ class MenuScreen(tk.Frame):
         return lines
 
     def say(self, text, seconds=2.5):
-        """Show a short message under the level list."""
+        """Show a short message under the level list. Hard mode shows none:
+        its menu stays uncluttered (the specs box flashes after a reseed)."""
+        if self.hard:
+            return
         self.message, self.message_until = text, time.time() + seconds
         self.render()
         self._after(int(seconds * 1000) + 50, self.render)

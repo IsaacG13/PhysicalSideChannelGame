@@ -256,8 +256,9 @@ def topbar(master, fonts, kicker, title, on_menu):
     Returns (bar, right_frame); put score / status labels in right_frame."""
     bar = tk.Frame(master, bg=C["bg"])
     bar.pack(fill="x", padx=24, pady=(14, 8))
-    RetroButton(bar, "< MENU", on_menu, kind="secondary",
-                font=fonts["smallb"]).pack(side="left", padx=(0, 18))
+    if on_menu is not None:                    # None: no way back (the Review)
+        RetroButton(bar, "< MENU", on_menu, kind="secondary",
+                    font=fonts["smallb"]).pack(side="left", padx=(0, 18))
     left = tk.Frame(bar, bg=C["bg"])
     left.pack(side="left")
     tk.Label(left, text=kicker, bg=C["bg"], fg=C["amber"], font=fonts["label"]).pack(anchor="w")

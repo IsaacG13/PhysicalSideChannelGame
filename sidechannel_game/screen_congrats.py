@@ -30,27 +30,28 @@ from retro import C, RetroButton, array_to_photo, panel, pixel_label, px
 MIN_W, MIN_H = scene_art.SCENE_W, scene_art.SCENE_H
 
 PERFECT_TEXT = (
-    "You finished every level with full marks, without needing a single hint! "
+    "You finished every level with full marks! "
     "Timing, power traces and averaging out the noise: you read the secret key "
     "using nothing but side channels.\n\n"
     "Think you can do it under pressure? Hard mode is waiting on the right."
 )
 PASSED_TEXT = (
     "You passed every level and the lock is open!\n\n"
-    "CHALLENGE: go back and finish every level with maximum points. On the menu, "
+    "CHALLENGE: score perfect on every level. On the menu, "
     "parts without full marks have a red retry arrow next to their name.\n\n"
-    "Rumour has it that a perfect run unlocks something much harder..."
+    "Rumor has it that a perfected save unlocks a special challenge..."
 )
 HARD_TEXT = (
     "The lock has been upgraded. In hard mode you replay the three trace "
     "challenges with:\n\n"
-    "  - one minute on the clock\n"
+    "  - time-constrained levels\n"
     "  - one attempt, no hints\n"
     "  - no briefing or device specs:\n"
     "    S and M are seeded, so note\n"
     "    them down from the menu\n"
     "  - 20% more noise\n\n"
-    "Clear all three to win the trophy. Your normal progress is kept."
+    "Clear all three to win a trophy. Your normal progress is kept and may "
+    "be returned to from the main menu."
 )
 
 CONFETTI = [(255, 196, 64), (90, 255, 120), (80, 200, 255), (255, 110, 160), (245, 240, 220)]
@@ -77,7 +78,7 @@ class CongratsScreen(tk.Frame):
         pixel_label(body, "CONGRATULATIONS!", zoom=4,
                     color="good" if self.perfect else "amber", bg="panel",
                     shadow=None).pack(anchor="w")
-        tk.Label(body, text="PERFECT RUN - NO HINTS NEEDED" if self.perfect
+        tk.Label(body, text="PERFECT RUN" if self.perfect
                  else "GAME COMPLETE", bg=C["panel"], fg=C["amber_hi"],
                  font=F["label"]).pack(anchor="w", pady=(6, 0))
         tk.Label(body, text=PERFECT_TEXT if self.perfect else PASSED_TEXT,
@@ -118,7 +119,7 @@ class CongratsScreen(tk.Frame):
             RetroButton(hb, "PLAY HARD MODE >" if self.save.hard_unlocked
                         else "UNLOCK HARD MODE >", self.app.enter_hard_mode, kind="bad",
                         font=F["btn"]).pack(anchor="w")
-            self.hard_id = self.canvas.create_window(0, 0, window=self.hard_form, anchor="e")
+            self.hard_id = self.canvas.create_window(0, 0, window=self.hard_form, anchor="w")
         self.canvas.bind("<Configure>", self._on_resize)
         audio.play("win_perfect" if self.perfect else "win_passed")
         self._job = self.after(FRAME_MS, self._animate)
@@ -135,9 +136,10 @@ class CongratsScreen(tk.Frame):
             self.flakes = [[rnd.uniform(0, w), rnd.uniform(-h, h), rnd.uniform(0.6, 1.6),
                             rnd.choice(CONFETTI)] for _ in range(n)]
         self.canvas.coords(self.win_id, 14 * self.zoom, event.height // 2)
-        if self.hard_id is not None:
-            self.canvas.coords(self.hard_id, event.width - 14 * self.zoom,
-                               event.height // 2)
+        if self.hard_id is not None:              # right beside the congratulations box
+            self.form.update_idletasks()
+            self.canvas.coords(self.hard_id, 14 * self.zoom + self.form.winfo_reqwidth()
+                               + px(28), event.height // 2)
         self.render()
 
     def render(self):

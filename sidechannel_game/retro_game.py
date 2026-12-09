@@ -122,6 +122,13 @@ class App:
                 and not self.save.hard_active and self.save.all_perfect(real=True)):
             self.show_congrats()          # a retry just completed the perfect run
             return
+        if not self.save.hard_unlocked and self.save.all_perfect(real=True):
+            # A perfect game earns hard mode however the congratulations screen
+            # was left (or skipped): the menu then shows the HARD MODE toggle.
+            self.save.hard["unlocked"] = True
+            self.save.hard_seed
+            self.save.hard.setdefault("levels", {})
+            self.save.save()
         from screen_menu import MenuScreen
         self._swap(lambda parent: MenuScreen(parent, self))
         if message:
@@ -138,16 +145,13 @@ class App:
     def enter_hard_mode(self):
         """The congratulations screen's UNLOCK HARD MODE button."""
         self.save.unlock_hard()
-        self.show_menu(message=self.hard_message(), seconds=7)
+        self.show_menu()
 
     def toggle_hard_mode(self):
         """The menu's HARD MODE / NORMAL MODE button."""
         on = not self.save.hard_active
         self.save.set_hard_active(on)
-        self.show_menu(message=self.hard_message() if on else "NORMAL MODE", seconds=7)
-
-    def hard_message(self):
-        return "DEVICE SPECS ARE NOW SEEDED!\nNOTE S AND M: LEVELS HIDE THEM."
+        self.show_menu(message=None if on else "NORMAL MODE", seconds=4)
 
     def open_hard(self, level_id):
         """A hard-mode trace challenge ("level1" / "level2" / "level3")."""
