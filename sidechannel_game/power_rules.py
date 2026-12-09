@@ -98,7 +98,7 @@ LEVELS = {
         "kicker": "LEVEL 3  -  SIGNAL-TO-NOISE RATIO",
         "lab_title": "Average the Noise Away",
         "brief": (
-            "To provide a more real-life accurate sample noise has been introduced to "
+            "To provide a more real-life accurate sample, noise has been introduced to "
             "the probe: one trace is buried in noise as large as the signal. The lock "
             "repeats itself exactly, the noise doesn't."),
         "objective": "read the lock's 16 key bits from your average. 3 attempts.",
@@ -112,7 +112,8 @@ LEVELS = {
             "times the traces halves the noise. Keep acquiring until the blocks are "
             "clear, then read the bits as in Level 2.",
             "Use the zoom buttons and read one segment at a time: a square on its own "
-            "is a 0, a square plus a longer multiply is a 1.",
+            "is a 0, a square plus a longer multiply is a 1. Try to determine where the "
+            "gap after each bit is based on the sample duration of a gap.",
         ],
         "rubric": [
             ("R1", ("avg", "noise", "cancel"),

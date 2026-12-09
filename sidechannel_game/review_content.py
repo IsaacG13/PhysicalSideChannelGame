@@ -24,11 +24,10 @@ PAGES = [
         "title": "REVIEW: WHAT IS AHEAD",
         "text": [
             "This final level checks the concepts you explored in the game with six "
-            "**true/false** questions. After each answer you will see a short "
-            "explanation.",
-            "Questions 1-2 are about **timing** (Level 1), question 3 about **simple "
-            "power analysis** (Level 2), question 4 about **leakage models** and "
-            "questions 5-6 about **noise, averaging and SNR** (Level 3).",
+            "**true/false** questions.",
+            "Questions 1-2 are about **timing analysis** (Level 1), question 3 about "
+            "**simple power analysis** (Level 2), question 4 is about **leakage "
+            "models** and 5-6 are about **noise, averaging and SNR** (Level 3).",
             "The timing questions are worth 1 point each and the others 2 points each. "
             "Score 7 of 10 to pass and finish the game.",
         ],
