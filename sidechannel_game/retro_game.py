@@ -121,11 +121,11 @@ class App:
         if self.save.flag("trophy_pending"):
             self.show_trophy()                # the last hard level was just cleared
             return
-        if (not self.save.flag("congrats_perfect") and not self.save.dev_mode
-                and not self.save.hard_active and self.save.all_perfect(real=True)):
+        if (not self.save.flag("congrats_perfect")
+                and not self.save.hard_active and self.save.all_perfect()):
             self.show_congrats()          # a retry just completed the perfect run
             return
-        if not self.save.hard_unlocked and self.save.all_perfect(real=True):
+        if not self.save.hard_unlocked and self.save.all_perfect():
             # A perfect game earns hard mode however the congratulations screen
             # was left (or skipped): the menu then shows the HARD MODE toggle.
             self.save.hard["unlocked"] = True
@@ -141,7 +141,7 @@ class App:
     def show_congrats(self):
         """After the Review once every level is passed (screen_congrats.py)."""
         from screen_congrats import CongratsScreen
-        if self.save.all_perfect(real=True):
+        if self.save.all_perfect():
             self.save.set_flag("congrats_perfect")
         self._swap(lambda parent: CongratsScreen(parent, self), track="normal")
 

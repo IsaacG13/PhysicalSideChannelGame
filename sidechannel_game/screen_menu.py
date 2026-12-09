@@ -13,9 +13,8 @@ Controls: mouse (hover + click) or keyboard (Up / Down / Enter; Esc closes the
 level pop-up). Choosing Level 1, 2 or 3 opens a pop-up with its two parts (A trace
 challenge, B short response), each with a retry arrow or a check mark.
 
-Also on the menu: SOUND / MUSIC icons (top right), the DEV MODE button that
-unlocks every level for testing (temporary), and a hint that ESC opens the
-audio menu inside a level. Once every level is passed the padlock is drawn
+Also on the menu: SOUND / MUSIC icons (top right). (The hint that Esc opens the
+audio menu inside a level is on page 1 of the Introduction.) Once every level is passed the padlock is drawn
 open and the board's LED blinks green instead of red.
 
 HARD MODE (unlocked by a perfect game): a HARD MODE / NORMAL MODE button next
@@ -51,12 +50,8 @@ LIST_PITCH = 19              # vertical distance between levels
 MESSAGE_Y = 161
 MESSAGE_MAX_W = 196          # long messages wrap so they stay clear of the board art
 BOTTOM_FROM_EDGE = 11        # the SEED / NEW GAME row sits this far above the bottom
-DEV_Y = 40                   # DEV MODE toggle (right edge, beside "ATTACK!")
-HARD_DEV_Y = 62              # ... in hard mode, below the longer title
 SPECS_ABOVE_TABLE = 44       # hard mode: the device-specs box, above the board
 FRAME_MS = 275               # animation step (trophy sparkle); the LED blinks every 2
-ESC_HINT_Y = 58              # "press esc ..." hint (right edge, above the board)
-ESC_HINT = ["PRESS ESC WHEN IN", "A LEVEL TO OPEN", "THE AUDIO MENU"]
 
 # --- colours -------------------------------------------------------------------
 INK = (10, 6, 20)
@@ -268,14 +263,8 @@ class MenuScreen(tk.Frame):
             self.hit.append(("mode", None, mx - 2, my - 3, mx + mw + 2, my + h + 3))
 
         self._draw_icons(buf)
-        self._draw_dev_toggle(buf)
         if self.hard:
             self._draw_specs(buf)
-        else:
-            for k, line in enumerate(ESC_HINT):            # small right-aligned hint
-                tw = pixelfont.text_size(line)[0]
-                pixelfont.draw_text(buf, self.sw - 6 - tw, ESC_HINT_Y + k * 9, line, MUTED,
-                                    outline=INK)
         if self.popup is not None:
             self._draw_popup(buf)
         return buf
@@ -296,39 +285,6 @@ class MenuScreen(tk.Frame):
         for k, line in enumerate(lines):
             pixelfont.draw_text(buf, x0 + 4, top + 9 * k, line,
                                 RED if k == 0 else CREAM)
-
-    def _draw_dev_toggle(self, buf):
-        """DEV MODE button (temporary, for testing): unlocks every level."""
-        on = self.save.dev_mode
-        hot = self.hover_icon == "dev"
-        label = "DEV MODE: " + ("ON" if on else "OFF")
-        tw, th = pixelfont.text_size(label)
-        x = self.sw - 6 - tw
-        dy = HARD_DEV_Y if self.hard else DEV_Y
-        bx0, by0, bx1, by1 = x - 3, dy - 3, x + tw + 2, dy + th + 2
-        buf[by0:by1 + 1, bx0:bx1 + 1] = (60, 14, 22) if on else (22, 17, 44)
-        edge = AMBER if hot else (BAD if on else (91, 75, 154))
-        buf[by0, bx0:bx1 + 1] = edge
-        buf[by1, bx0:bx1 + 1] = edge
-        buf[by0:by1 + 1, bx0] = edge
-        buf[by0:by1 + 1, bx1] = edge
-        color = AMBER_HI if hot else (BAD if on else MUTED)
-        pixelfont.draw_text(buf, x, dy, label, color)
-        self.hit.append(("dev", None, bx0, by0, bx1, by1))
-        if on:                                   # DEV TOOLS: set scores, see congrats
-            label = "DEV TOOLS"
-            hot = self.hover_icon == "devtools"
-            tw, th = pixelfont.text_size(label)
-            x = bx0 - 6 - tw
-            tx0, ty0, tx1, ty1 = x - 3, dy - 3, x + tw + 2, dy + th + 2
-            buf[ty0:ty1 + 1, tx0:tx1 + 1] = (60, 14, 22)
-            edge = AMBER if hot else BAD
-            buf[ty0, tx0:tx1 + 1] = edge
-            buf[ty1, tx0:tx1 + 1] = edge
-            buf[ty0:ty1 + 1, tx0] = edge
-            buf[ty0:ty1 + 1, tx1] = edge
-            pixelfont.draw_text(buf, x, dy, label, AMBER_HI if hot else BAD)
-            self.hit.append(("devtools", None, tx0, ty0, tx1, ty1))
 
     def _highlight(self, buf, y, x1):
         y0, y1 = y - 3, y + 16
@@ -540,25 +496,8 @@ class MenuScreen(tk.Frame):
             self.hover_icon = None
             self.render()
 
-    def open_dev_tools(self):
-        from dev_tools import DevTools
-        self.dev_tools = DevTools(self, self.app, on_close=self._dev_tools_closed)
-        self.dev_tools.show()
-
-    def _dev_tools_closed(self):
-        self.dev_tools = None
-        try:
-            self.render()
-        except tk.TclError:
-            pass
-
     def on_escape(self):
-        """ESC on the menu closes the developer tools or the level pop-up
-        (called by retro_game.App)."""
-        if getattr(self, "dev_tools", None) is not None:
-            audio.play("click")
-            self.dev_tools.close()
-            return
+        """ESC on the menu closes the level pop-up (called by retro_game.App)."""
         if self.popup is not None:
             audio.play("click")
             self.close_popup()
@@ -587,7 +526,7 @@ class MenuScreen(tk.Frame):
             audio.play("wrong")
             self._popup_say("LOCKED: PASS %s FIRST" % rows[i - 1][1].split(" - ")[0])
             return
-        if self.save.is_complete(sub, real=True) and not self.save.is_perfect(sub):
+        if self.save.is_complete(sub) and not self.save.is_perfect(sub):
             # Replaying a passed part would only be practice (not recorded), so a
             # better score would be lost: treat it as a retry, with the same
             # "Retry level?" confirmation as the arrow.
@@ -640,7 +579,7 @@ class MenuScreen(tk.Frame):
             icon = key
         elif kind == "p_retry":
             icon = ("retry", key)
-        elif kind in ("new", "dev", "devtools", "p_back", "mode"):
+        elif kind in ("new", "p_back", "mode"):
             icon = kind
         else:
             icon = None
@@ -681,14 +620,6 @@ class MenuScreen(tk.Frame):
                 audio.set_music(on)
             audio.play("click")             # silent when SOUND was just turned off
             self.render()
-        elif kind == "dev":
-            audio.play("click")
-            on = self.save.toggle_dev_mode()
-            self.say("DEVELOPER MODE ON: ALL LEVELS UNLOCKED" if on
-                     else "DEVELOPER MODE OFF")
-        elif kind == "devtools":
-            audio.play("click")
-            self.open_dev_tools()
         elif kind == "mode":
             audio.play("click")
             self.app.toggle_hard_mode()

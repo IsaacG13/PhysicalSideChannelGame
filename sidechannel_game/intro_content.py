@@ -7,7 +7,8 @@ Each page is a dictionary. There are two kinds:
   A reading page:
       {"title": "SOME TITLE",
        "text": ["First paragraph.", "Second paragraph with a **highlighted term**."],
-       "figure": "square_multiply"}
+       "figure": "square_multiply",
+       "note": "An optional small tip shown under the text."}
 
   A true/false check page. "tf" is a POOL (a list) of questions: each time the
   level is played ONE of them is picked at random, never the same one as the
@@ -43,6 +44,7 @@ PAGES = [
             "surrounding physical side channel attacks, how certain types work, and how "
             "to analyze a leaking chip under specific conditions.",
         ],
+        "note": "TIP: press Esc while in a level to open the audio menu.",
         "figure": "padlock",
     },
     {

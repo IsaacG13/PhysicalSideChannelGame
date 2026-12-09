@@ -70,7 +70,7 @@ class PowerLevelScreen(TourMixin, tk.Frame):
         # REVIEW: a part completed with full marks opens read-only, as it was
         # left (nothing can be changed or recorded).
         self.review = self.save.is_closed(self.sub_id)
-        self.practice = self.review or self.save.is_complete(self.sub_id, real=True)
+        self.practice = self.review or self.save.is_complete(self.sub_id)
         rec = self.save.data["levels"].get(self.a_id, {})
         seed = rec.get("seed", self.save.seed) if self.review else self.save.seed
         self.target = sim.Target(sim.seed_from_student_id(str(seed)))
@@ -164,7 +164,7 @@ class PowerLevelScreen(TourMixin, tk.Frame):
 
     def _b_done(self):
         """Has the short response been submitted? (Unlocks the full explanation.)"""
-        return self.sa_done or self.save.is_complete(self.b_id, real=True)
+        return self.sa_done or self.save.is_complete(self.b_id)
 
     def go_to_b(self):
         self.app.open_level(self.b_id)
@@ -793,9 +793,6 @@ class PowerLevelScreen(TourMixin, tk.Frame):
         self.q_lbl = tk.Label(q, justify="left", wraplength=px(1000), bg=C["panel"],
                               fg=C["text"], font=F["h2"], text=self.question["question"])
         self.q_lbl.pack(anchor="w")
-        if self.save.dev_mode:                     # developer mode: browse the pool
-            self.dev_q_btn = question_pools.dev_cycle_button(
-                q, self, self.LEVEL_ID, F, bg=C["panel"])
         tk.Label(q, text="Answer in your own words. You can submit once.", bg=C["panel"],
                  fg=C["muted"], font=F["small"]).pack(anchor="w", pady=(4, 10))
         self.answer = tk.Text(q, height=8, wrap="word", bg=C["inset"], fg=C["text"],
@@ -835,8 +832,6 @@ class PowerLevelScreen(TourMixin, tk.Frame):
         self.sa_done = True
         self.answer_draft = ""
         self.sa_submit.set_enabled(False)
-        if getattr(self, "dev_q_btn", None) is not None:
-            self.dev_q_btn.destroy()
         self.answer.config(state="disabled", fg=C["muted"])
         results = question_pools.score(self.question, text)
         pts = self.question["points"]
