@@ -120,11 +120,13 @@ automatically.
   marks can be replayed, and only a better score replaces the old one. The Review
   with full marks can't be entered again.
 - **Explanations:** after submitting a short response, SEE FULL EXPLANATION shows the
-  question you answered and a model answer to that exact question.
+  question you answered and a model answer to that exact question (nothing about the
+  trace challenge's answer, which is shown in part A with SEE THE ANSWER).
 - **Scoring:**
   - Introduction: 5 points per true/false question (10 in total, 70% to pass).
   - Levels 1-3: 3 for the trace challenge + 7 for the short response (10 in total).
-  - Review: 5 points per true/false question (30 in total, so 5 of 6 must be right).
+  - Review: 1 point for each of the two Level 1 true/false questions and 2 points for
+    each of the four Level 2 / 3 questions (10 in total, 7 to pass).
 - **Question pools:** questions are drawn at random, and never the same one twice in
   a row:
   - Levels 1-3: one short-answer question from a pool of 5 per level. The question

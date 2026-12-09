@@ -10,8 +10,9 @@ The six true/false pages are in order:
     questions 1-2  Level 1 (timing)
     questions 3-4  Level 2 (simple power analysis)
     questions 5-6  Level 3 (noise, averaging and the protected lock)
-6 pages x 4 questions = 24 questions in total. Each answer is worth 5 points
-(30 in total); 70% (21 points, so 5 of 6 correct) passes the review.
+6 pages x 4 questions = 24 questions in total. A page's "points" is what a
+correct answer is worth: 1 point for the two Level 1 questions, 2 points for
+the four Level 2 / 3 questions, 10 in total. 70% (7 points) passes the review.
 """
 
 PAGES = [
@@ -28,7 +29,8 @@ PAGES = [
         "figure": "square_multiply",
     },
     {
-        "title": "REVIEW 1 / 6  -  TIMING",
+        "title": "REVIEW 1 / 6  -  TIMING  -  1 POINT",
+        "points": 1,
         "tf": [
             {"statement": "Total execution time can reveal which positions in the key "
                           "are 1.",
@@ -52,7 +54,8 @@ PAGES = [
         ],
     },
     {
-        "title": "REVIEW 2 / 6  -  TIMING",
+        "title": "REVIEW 2 / 6  -  TIMING  -  1 POINT",
+        "points": 1,
         "tf": [
             {"statement": "Averaging many runs makes the random jitter cancel out.",
              "answer": True,
@@ -85,7 +88,8 @@ PAGES = [
         "figure": "hamming",
     },
     {
-        "title": "REVIEW 3 / 6  -  SPA",
+        "title": "REVIEW 3 / 6  -  SPA  -  2 POINTS",
+        "points": 2,
         "tf": [
             {"statement": "In SPA, a segment with a square followed by a longer multiply "
                           "block is a 1 bit.",
@@ -107,7 +111,8 @@ PAGES = [
         ],
     },
     {
-        "title": "REVIEW 4 / 6  -  SPA",
+        "title": "REVIEW 4 / 6  -  SPA  -  2 POINTS",
+        "points": 2,
         "tf": [
             {"statement": "The first segment of the trace is the top (most significant) "
                           "bit of the key.",
@@ -143,7 +148,8 @@ PAGES = [
         "figure": "trace",
     },
     {
-        "title": "REVIEW 5 / 6  -  NOISE",
+        "title": "REVIEW 5 / 6  -  NOISE  -  2 POINTS",
+        "points": 2,
         "tf": [
             {"statement": "Averaging 4 times as many traces roughly halves the noise.",
              "answer": True,
@@ -163,7 +169,8 @@ PAGES = [
         ],
     },
     {
-        "title": "REVIEW 6 / 6  -  PROTECTION",
+        "title": "REVIEW 6 / 6  -  PROTECTION  -  2 POINTS",
+        "points": 2,
         "tf": [
             {"statement": "Averaging many traces defeats square-and-multiply-always.",
              "answer": False,

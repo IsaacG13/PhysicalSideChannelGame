@@ -9,7 +9,8 @@ True/false pages hold a POOL of questions (see intro_content.py): each visit
 one is picked at random per page, never the one the player got last time.
 The Review level (screen_review.py) reuses this screen with its own content.
 
-Scoring: each true/false question is worth TF_POINTS (5) points. Pressing
+Scoring: each true/false question is worth TF_POINTS (5) points, unless its
+page sets its own "points" (the Review does: 1 or 2 per question). Pressing
 FINISH on the last page scores the level; below progress.PASS_FRACTION (70%)
 the level is failed and must be played again before Level 1 unlocks.
 Replaying a passed level never changes the record.
@@ -420,7 +421,9 @@ class IntroScreen(tk.Frame):
             return
         correct = sum(self.tf_results.values())
         total = sum(1 for p in self.pages if "tf" in p)
-        score, max_score = correct * TF_POINTS, total * TF_POINTS
+        worth = {i: p.get("points", TF_POINTS) for i, p in enumerate(self.pages) if "tf" in p}
+        score = sum(worth[i] for i, ok in self.tf_results.items() if ok)
+        max_score = sum(worth.values())
         if self.replay:
             best = self.save.result(self.LEVEL_ID, real=True)
             if not (progress.passed(score, max_score) and score > best[0]):
