@@ -9,7 +9,7 @@ so changing a rule there (jitter, t_S, hints, rubric words) changes it here.
 This file only draws the screens and talks to the save file.
 
 The level has two parts, played and scored separately (progress.SUBLEVELS):
-    Level 1A  trace challenge: the lab (measure + submit the bit count), 3 pts
+    Level 1A  timing challenge: the lab (measure + submit the bit count), 3 pts
     Level 1B  short response:  explain it in writing (question_pools.py), 7 pts
 Solving 1A (on any attempt) moves straight on to 1B. A part that was not
 done perfectly can be retried from the main menu's level pop-up.
@@ -74,7 +74,7 @@ class Level1Screen(TourMixin, tk.Frame):
         super().__init__(master, bg=C["bg"])
         self.app, self.save, self.F = app, app.save, app.fonts
         self.root = app.root
-        self.part = part                           # "a" trace challenge, "b" short response
+        self.part = part                           # "a" timing challenge, "b" short response
         self.sub_id = "level1" + part
         # REVIEW: a part completed with full marks opens read-only, as it was
         # left (nothing can be changed or recorded). It is a practice run that
@@ -115,7 +115,7 @@ class Level1Screen(TourMixin, tk.Frame):
             self.ones = self.sim.ones
 
         # --- frame: top bar + a stage that is swapped between views ------------
-        kicker = ("LEVEL 1A  -  TRACE CHALLENGE" if part == "a"
+        kicker = ("LEVEL 1A  -  TIMING CHALLENGE" if part == "a"
                   else "LEVEL 1B  -  SHORT RESPONSE")
         self.bar, right = topbar(self, self.F, kicker, "", self.app.show_menu)
         tools = tk.Frame(self.bar, bg=C["bg"])
@@ -500,7 +500,7 @@ class Level1Screen(TourMixin, tk.Frame):
         F = self.F
         if solved:
             body, close = self._modal("LEVEL 1A COMPLETE",
-                                      "Trace challenge: %d / %d points"
+                                      "Timing challenge: %d / %d points"
                                       % (self.bit_points, BIT_MAX), width=560)
             text = ("Full marks!" if self.bit_points == BIT_MAX else
                     "Solved on attempt %d. You can retry Level 1A from the main menu for "
@@ -511,7 +511,7 @@ class Level1Screen(TourMixin, tk.Frame):
             else:
                 text += "\n\nNext: Level 1B - explain your reasoning in writing."
         else:
-            body, close = self._modal("LEVEL 1A FAILED", "Trace challenge: 0 / %d points"
+            body, close = self._modal("LEVEL 1A FAILED", "Timing challenge: 0 / %d points"
                                       % BIT_MAX, width=560)
             text = "All 3 attempts were wrong. The key had %d one-bits." % self.sim.ones
             if self.new_seed:
@@ -672,7 +672,7 @@ class Level1Screen(TourMixin, tk.Frame):
 
     def show_model_answer(self):
         """Part B: the question that was answered and a model answer to it
-        (nothing about the trace challenge's answer)."""
+        (nothing about the timing challenge's answer)."""
         q = question_pools.answered(self.save, "level1", self.question)
         body, close = self._modal("EXPLANATION", "A Model Answer")
         for text, color, fnt, pady in question_pools.model_answer_lines(q, C, self.F):
@@ -910,7 +910,7 @@ class Level1Screen(TourMixin, tk.Frame):
         top = tk.Frame(wrap, bg=C["bg"])
         top.pack(fill="x")
         need = int(-(-progress.PASS_FRACTION * SA_MAX // 1))         # 5 of 7
-        cards = [("1A Trace challenge", "%d / %d" % (a_pts, BIT_MAX),
+        cards = [("1A Timing challenge", "%d / %d" % (a_pts, BIT_MAX),
                   "solved on attempt %d" % self.attempt if a_pts and self.attempt
                   else ("solved" if a_pts else "not solved yet")),
                  ("1B Short response", "%d / %d" % (self.sa_points, SA_MAX),

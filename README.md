@@ -102,14 +102,14 @@ automatically.
   decides the lock's secret key, so the same seed always gives the same game.
 - **Two parts per level:** Levels 1-3 are each split into two parts that are played
   and scored separately. Choosing a level on the main menu opens a small pop-up:
-  - **Level XA - Trace challenge:** 3 / 2 / 1 points for attempt 
+  - **Level XA - Timing challenge (Level 1) / Trace challenge (Levels 2-3):** 3 / 2 / 1 points for attempt 
     1 / 2 / 3. Solving it on any attempt passes and takes you straight to part B.
      Three wrong attempts fail it and give you a **new seed**, so the key can't be brute-forced by replaying.
   - **Level XB - Short response:** Explain your reasoning in writing (7 points). It
     unlocks once part A is passed, and needs **70%** (5 of 7) to pass. A short
     response without full marks has a TRY AGAIN button: it erases that attempt and starts
     again with a different question.
-- **How to play:** Every trace challenge (Levels 1-3) opens with a step-by-step
+- **How to play:** The timing challenge and every trace challenge (Levels 1-3) open with a step-by-step
   tour that highlights each panel. 
 - **Unlocking:** The next level unlocks when both parts are passed, or when part B
   was failed but the level total still reaches 70% (7 of 10), e.g. 3 + 4. Retrying
@@ -119,12 +119,12 @@ automatically.
 - **Retrying:** In the sub-level selection pop-up, a part that was passed without full marks, or failed,
   shows a red circular arrow. Click it once to see "Retry level? This will erase your
   previous attempt", and click it again to reset the part and start it. Retrying a
-  trace challenge scrambles the seed; retrying a short response draws a different
+  timing or trace challenge scrambles the seed; retrying a short response draws a different
   question. A part with full marks shows a green check mark instead: full marks are
   final. Clicking the name of a part without full marks asks for the same
   confirmation.
 - **Reviewing:** A level or part with full marks opens READ-ONLY, so students can
-  look back at their work: the solved trace challenge, the short-answer question
+  look back at their work: the solved timing or trace challenge, the short-answer question
   with their submitted answer and its marks, or the Review's questions with their answers.
 - **Replaying:** The Introduction can always be replayed (with full marks it is
   practice and nothing is recorded). A passed Introduction or Review without full
@@ -134,7 +134,7 @@ automatically.
   question you answered and a model answer to that exact question.
 - **Scoring:**
   - Introduction: 2.5 points per true/false question (4 questions, 10 in total, 3 of 4 to pass).
-  - Levels 1-3: 3 for the trace challenge + 7 for the short response (10 in total).
+  - Levels 1-3: 3 for the timing / trace challenge + 7 for the short response (10 in total).
   - Review: 1 point for each of the two Level 1 true/false questions and 2 points for
     each of the four Level 2 / 3 questions (10 in total, 7 to pass).
 - **Question pools:** Questions are drawn at random, and never the same one twice in
@@ -154,7 +154,7 @@ automatically.
 - **Hard mode:** the perfect-run screen has an UNLOCK HARD MODE panel beside it.
   A HARD MODE / NORMAL MODE button next to NEW GAME switches between the two
   menus; hard mode never touches normal progress.
-  - Only the trace challenges of Levels 1-3 can be played. 
+  - Only the timing challenge (Level 1) and the trace challenges (Levels 2-3) can be played. 
   - The device specs are seeded: S is 132-156 µs and M is 1.23-1.45 × S. They are
     shown only on the menu (DEVICE SPECS, above the board), so note them down. The
     hard-mode menu shows no pop-up messages.
@@ -232,9 +232,9 @@ PhysicalSideChannelGame/
 | `screen_review.py` | Review level (reuses the introduction screen) |
 | `screen_level1.py` | Level 1 (timing): part A and part B|
 | `screen_power.py` | Levels 2 and 3: parts A and B |
-| `screen_hard.py` | Hard mode: the three trace challenges against the clock |
+| `screen_hard.py` | Hard mode: the Level 1 timing challenge and Level 2-3 trace challenges against the clock |
 | `screen_congrats.py` | Congratulations (perfect run or challenge), the way into hard mode, and the trophy screen |
-| `tour.py` | The HOW TO PLAY tour shared by the Level 1-3 trace challenges |
+| `tour.py` | The HOW TO PLAY tour shared by the Level 1 timing challenge and Level 2-3 trace challenges |
 | `audio_menu.py` | The Esc audio menu shown inside levels |
 
 **`engine/`: how it works underneath**
