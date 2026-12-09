@@ -1,9 +1,9 @@
 # Side-Channel Attack!
 
-A retro-style educational game about **physical side-channel attacks**. You play an
-attacker who can't see a smart lock's secret key or code, only measure the device,
+A retro-style educational game about **physical side-channel attacks**. You play as an
+attacker who can't see a smart lock's secret key or code. You can only measure the device,
 and you recover information about the key from how long it takes and how much
-power it draws.
+power it draws and execution time. 
 
 | Level | Topic |
 |---|---|
@@ -11,7 +11,9 @@ power it draws.
 | Level 1: Timing | Count the 1 bits of a square-and-multiply key from execution times | 
 | Level 2: SPA | Read all 16 key bits from one power trace | 
 | Level 3: SNR | Average noisy traces to raise the signal-to-noise ratio |
-| Review | An overview page, then six true/false questions (Levels 1-3, one always on leakage models) | 
+| Review | An overview page, then six true/false questions based on explored concepts | 
+
+Levels 1 - 3 involve trace based challenges that are followed up with short response questions to reinforce understanding and justify decisions.
 
 ## Quick start
 
@@ -96,65 +98,51 @@ automatically.
 
 ## How the game works
 
-- **Seed:** the first launch asks for a seed (type one or press RANDOMIZE). The seed
+- **Seed:** The first launch asks for a seed (type one out or press RANDOMIZE). The seed
   decides the lock's secret key, so the same seed always gives the same game.
 - **Two parts per level:** Levels 1-3 are each split into two parts that are played
   and scored separately. Choosing a level on the main menu opens a small pop-up:
-  - **Level XA - Trace challenge:** find the key (or, in Level 1, the number of 1
-    bits). 3 / 2 / 1 points for attempt 1 / 2 / 3. Solving it on any attempt passes
-    it and takes you straight to part B. Three wrong attempts fail it and give you a
-    **new seed**, so the key can't be brute-forced by replaying.
-  - **Level XB - Short response:** explain your reasoning in writing (7 points). It
+  - **Level XA - Trace challenge:** 3 / 2 / 1 points for attempt 
+    1 / 2 / 3. Solving it on any attempt passes and takes you straight to part B.
+     Three wrong attempts fail it and give you a **new seed**, so the key can't be brute-forced by replaying.
+  - **Level XB - Short response:** Explain your reasoning in writing (7 points). It
     unlocks once part A is passed, and needs **70%** (5 of 7) to pass. A short
-    response without full marks has a TRY AGAIN button (above FINISH LEVEL and
-    above BACK TO MENU on the results screen): it erases that attempt and starts
+    response without full marks has a TRY AGAIN button: it erases that attempt and starts
     again with a different question.
-- **How to play:** every trace challenge (Levels 1-3) opens with a step-by-step
-  tour that highlights each panel; replay it with ? HOW TO PLAY. Hints sit under
-  the submit box. Level 3 has 100 traces to acquire, in batches of up to 50.
-- **Unlocking:** the next level unlocks when both parts are passed, or when part B
+- **How to play:** Every trace challenge (Levels 1-3) opens with a step-by-step
+  tour that highlights each panel. 
+- **Unlocking:** The next level unlocks when both parts are passed, or when part B
   was failed but the level total still reaches 70% (7 of 10), e.g. 3 + 4. Retrying
   part A for more points can therefore make up for a weak short response; the menu
-  then shows part B as "LEVEL PASSED". The Introduction and the Review are single
+  then shows part B as "LEVEL PASSED". The Introduction and the Review are individual
   parts.
-- **Retrying:** in the pop-up, a part that was passed without full marks, or failed,
+- **Retrying:** In the sub-level selection pop-up, a part that was passed without full marks, or failed,
   shows a red circular arrow. Click it once to see "Retry level? This will erase your
   previous attempt", and click it again to reset the part and start it. Retrying a
   trace challenge scrambles the seed; retrying a short response draws a different
   question. A part with full marks shows a green check mark instead: full marks are
   final. Clicking the name of a part without full marks asks for the same
   confirmation.
-- **Reviewing:** a level or part with full marks opens READ-ONLY, so students can
-  look back at their work: the solved trace challenge (its trace, the answer, SEE
-  THE ANSWER), the short-answer question with their submitted answer and its marks,
-  or the Review's questions with their answers. Nothing can be changed or recorded.
-- **Replaying:** the Introduction can always be replayed (with full marks it is
+- **Reviewing:** A level or part with full marks opens READ-ONLY, so students can
+  look back at their work: the solved trace challenge, the short-answer question
+  with their submitted answer and its marks, or the Review's questions with their answers.
+- **Replaying:** The Introduction can always be replayed (with full marks it is
   practice and nothing is recorded). A passed Introduction or Review without full
   marks can be replayed, and only a better score replaces the old one. The Review
   with full marks opens read-only.
-- **Zoom (Levels 2 and 3):** 1x shows the whole trace, 2x a 2500 µs window, 3x
-  1500 µs and 4x 750 µs. The < and > buttons jump a whole window, so the view always
-  lines up with multiples of the window (at 3x: 0-1500, 1500-3000, ... µs). In the
-  last window, a dashed line marked TRACE ENDS HERE shows where the trace stops.
-- **Explanations:** after submitting a short response, SEE FULL EXPLANATION shows the
-  question you answered and a model answer to that exact question (nothing about the
-  trace challenge's answer, which is shown in part A with SEE THE ANSWER).
+- **Explanations:** After submitting a short response, SEE FULL EXPLANATION shows the
+  question you answered and a model answer to that exact question.
 - **Scoring:**
   - Introduction: 2.5 points per true/false question (4 questions, 10 in total, 3 of 4 to pass).
   - Levels 1-3: 3 for the trace challenge + 7 for the short response (10 in total).
   - Review: 1 point for each of the two Level 1 true/false questions and 2 points for
     each of the four Level 2 / 3 questions (10 in total, 7 to pass).
-- **Question pools:** questions are drawn at random, and never the same one twice in
+- **Question pools:** Questions are drawn at random, and never the same one twice in
   a row:
   - Levels 1-3: one short-answer question from a pool of 5 per level. The question
-    stays the same if you leave and come back, until you submit. Two of the five in
-    each level ask about the leakage model (Level 1: the timing model, time grows
-    with the key's Hamming weight; Levels 2-3: block height follows the Hamming
-    weight of the data).
+    stays the same if you leave and come back, until you submit.
   - Introduction: each of the 4 true/false pages draws from a pool of 4 (16 in total).
   - Review: each of the 6 true/false pages draws from a pool of 4 (24 in total).
-    Questions 1-2 are about Level 1, 3 about Level 2, 4 about leakage models (every
-    question in that pool is, so each run asks one) and 5-6 about Level 3.
 - **Finishing:** when every level is passed, the padlock on the main menu opens and
   its blinking LED turns from red to green. Passing the Review then shows a
   congratulations screen with the score of every level:
@@ -163,16 +151,10 @@ automatically.
     with a hint that a perfected save unlocks a special challenge. If a later
     retry completes the perfect run, the perfect-run screen is shown once when you
     return to the menu.
-  A jingle plays on arrival (one for a perfect run, another otherwise). Failing the
-  Review shows "SCORE HIGHER ON REVIEW TO FINISH THE GAME!". A real attempt at the
-  Review has no MENU button: once started it must be finished.
 - **Hard mode:** the perfect-run screen has an UNLOCK HARD MODE panel beside it.
-  It switches the main menu to hard mode: the title reads "SIDE-CHANNEL ATTACK! -
-  HARD" in red, the lamp glows red, the padlock is locked again, and Levels 1-3 say
-  HARD. A HARD MODE / NORMAL MODE button next to NEW GAME switches between the two
-  menus; hard mode never touches normal progress, and it has its own music.
-  - Only the trace challenges of Levels 1-3 can be played. The Introduction, the
-    short responses and the Review are marked out in red.
+  A HARD MODE / NORMAL MODE button next to NEW GAME switches between the two
+  menus; hard mode never touches normal progress.
+  - Only the trace challenges of Levels 1-3 can be played. 
   - The device specs are seeded: S is 132-156 µs and M is 1.23-1.45 × S. They are
     shown only on the menu (DEVICE SPECS, above the board), so note them down. The
     hard-mode menu shows no pop-up messages.
@@ -185,9 +167,7 @@ automatically.
   - A wrong answer, running out of time or leaving early
     fails the level and reseeds hard mode: new S, M and keys. The menu's specs box
     flashes with the new values.
-  - Clearing all three hard levels opens a trophy screen (both victory tunes play
-    together). Its only button, TAKE THE TROPHY, returns to the menu, where a
-    sparkling trophy now sits on the table, in both modes. After that, NEW GAME (a
+  - Clearing all three hard levels opens a trophy screen. After that, NEW GAME (a
     manual re-seed) keeps every level open and all progress. The NEW GAME screen's RESET COMPLETELY option erases everything,
     hard mode and trophy included.
 - **Sound:** the SOUND and MUSIC icons in the top-right of the main menu switch the
@@ -250,7 +230,7 @@ PhysicalSideChannelGame/
 | `screen_menu.py`, `screen_seed.py` | Main menu and NEW GAME (seed) screen |
 | `screen_intro.py` | Introduction (reading pages, figures, true/false checks) |
 | `screen_review.py` | Review level (reuses the introduction screen) |
-| `screen_level1.py` | Level 1 (timing): part A (lab) and part B (short response) |
+| `screen_level1.py` | Level 1 (timing): part A and part B|
 | `screen_power.py` | Levels 2 and 3: parts A and B |
 | `screen_hard.py` | Hard mode: the three trace challenges against the clock |
 | `screen_congrats.py` | Congratulations (perfect run or challenge), the way into hard mode, and the trophy screen |
@@ -267,9 +247,6 @@ PhysicalSideChannelGame/
 | `audio.py` | Sound effects and music |
 | `retro.py`, `pixelfont.py`, `scene_art.py` | Colours, fonts, widgets and pixel art |
 
-`576_PhysicalSideChannelAttackGame.py` adds the three code folders to Python's import path, so the files
-import each other by name as before.
-
 ### Tuning the difficulty
 
 Change the numbers in `content/config.py` (for example `L1_JITTER_SIGMA_IN_TM`, the timing
@@ -278,7 +255,6 @@ jitter in multiples of one multiply time), then run:
 ```bash
 python tests/selftest.py
 ```
-
 It simulates many students with the same simulator the game uses and prints how
 often the correct answer comes out for different amounts of data. It also checks the
 question pools: every short-answer question needs a full-marks sample answer in
@@ -306,7 +282,4 @@ If students write a correct answer that loses points, add it to `CORRECT` in
 ## Credits
 
 Background music: "Swing Jazz Study Session" by Alex Morgan. Sound effects are from
-royalty-free libraries; check each file's licence before publishing the game. The
-hard-mode music (`hard_music.mp3`), clock tick and the two win jingles
-(`win_perfect.mp3`, `win_passed.mp3`) were added with hard mode; check their
-licences too.
+royalty-free libraries
