@@ -5,13 +5,13 @@ attacker who can't see a smart lock's secret key or code, only measure the devic
 and you recover information about the key from how long it takes and how much
 power it draws.
 
-| Level | Topic | Status |
-|---|---|---|
-| Introduction | What side channels and leakage are (reading + true/false checks) | Playable |
-| Level 1: Timing | Count the 1 bits of a square-and-multiply key from execution times | Playable |
-| Level 2: SPA | Read all 16 key bits from one power trace | Playable |
-| Level 3: SNR | Average noisy traces to raise the signal-to-noise ratio | Playable |
-| Review | An overview page, then six true/false questions (Levels 1-3, one always on leakage models) | Playable |
+| Level | Topic |
+|---|---|
+| Introduction | What side channels and leakage are (reading + true/false checks) |
+| Level 1: Timing | Count the 1 bits of a square-and-multiply key from execution times | 
+| Level 2: SPA | Read all 16 key bits from one power trace | 
+| Level 3: SNR | Average noisy traces to raise the signal-to-noise ratio |
+| Review | An overview page, then six true/false questions (Levels 1-3, one always on leakage models) | 
 
 ## Quick start
 
