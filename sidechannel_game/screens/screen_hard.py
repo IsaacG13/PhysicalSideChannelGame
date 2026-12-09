@@ -1,8 +1,9 @@
 """
-screen_hard.py -- HARD MODE: the three trace challenges against the clock.
+screen_hard.py -- HARD MODE: the timing challenge and the two trace challenges
+against the clock.
 
 Hard mode is unlocked by finishing the game with a perfect score (see the
-congratulations screen). It only has the trace challenges of Levels 1-3, and
+congratulations screen). It only has the timing / trace challenges of Levels 1-3, and
 compared with normal play:
 
   * a clock per level (progress.HARD_SECONDS: Level 1 10 s, Level 2 45 s,
@@ -69,7 +70,8 @@ class HardLevel(tk.Frame):
         F = self.F
 
         n = self.LEVEL_ID[-1]
-        self.bar, right = topbar(self, F, "HARD MODE  -  LEVEL %sA  -  TRACE CHALLENGE" % n,
+        self.bar, right = topbar(self, F, "HARD MODE  -  LEVEL %sA  -  %s" % (
+                                     n, "TIMING CHALLENGE" if n == "1" else "TRACE CHALLENGE"),
                                  TITLES[self.LEVEL_ID], self.confirm_leave)
         tk.Label(right, text="1 ATTEMPT  ·  NO HINTS", bg=C["bg"], fg=C["text"],
                  font=F["bodyb"]).pack(anchor="e")

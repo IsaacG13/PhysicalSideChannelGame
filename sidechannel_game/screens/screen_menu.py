@@ -20,7 +20,7 @@ open and the board's LED blinks green instead of red.
 HARD MODE (unlocked by a perfect game): a HARD MODE / NORMAL MODE button next
 to NEW GAME switches the menu. In hard mode the title reads "ATTACK! - HARD"
 in red, the lamp glows red, the padlock is locked again, the device specs
-(S and M, seeded) are shown on the right, and only the trace challenges of
+(S and M, seeded) are shown on the right, and only the timing / trace challenges of
 Levels 1-3 can be played (everything else is marked out in red). Clearing
 all three puts a sparkling trophy on the table, in both modes.
 
@@ -294,7 +294,7 @@ class MenuScreen(tk.Frame):
         pixelfont.draw_text(buf, 13, y + 1, ">", AMBER_HI)
 
     def _draw_hard_level(self, buf, i, lid, name, y, selected, name_w):
-        """Hard mode: Levels 1-3 (trace challenge only) say HARD; everything
+        """Hard mode: Levels 1-3 (part A only) say HARD; everything
         else is marked out in red."""
         if lid not in HARD_LEVELS:
             if selected:
@@ -311,7 +311,8 @@ class MenuScreen(tk.Frame):
         pixelfont.draw_text(buf, LIST_X, y, name, AMBER_HI if selected else CREAM, outline=INK)
         pixelfont.draw_text(buf, tag_x, y, "HARD", RED, outline=INK)
         cleared = self.save.hard_cleared(lid)
-        pixelfont.draw_text(buf, LIST_X, y + 9, "TRACE CHALLENGE", AMBER if selected else MUTED)
+        pixelfont.draw_text(buf, LIST_X, y + 9,
+                            "TIMING CHALLENGE" if lid == "level1" else "TRACE CHALLENGE", AMBER if selected else MUTED)
         if cleared:
             pixelfont.draw_bitmap(buf, tag_x + tag_w + 5, y, CHECK_ICON, {"#": GOOD})
         self.hit.append(("level", i, 8, y - 3, tag_x + tag_w + 18, y + 16))
@@ -388,7 +389,7 @@ class MenuScreen(tk.Frame):
         return "open"
 
     def _draw_popup(self, buf):
-        """The two parts of a level (trace challenge + short response), in a
+        """The two parts of a level (timing / trace challenge + short response), in a
         small box over the dimmed menu."""
         p = self.popup
         rows = self._popup_rows()
@@ -517,7 +518,7 @@ class MenuScreen(tk.Frame):
         if self.hard:
             if self._sub_state(sub) == "hard":
                 audio.play("wrong")
-                self._popup_say("HARD MODE: TRACE CHALLENGES ONLY")
+                self._popup_say("HARD MODE: PART A CHALLENGES ONLY")
                 return
             audio.play("click")
             self.app.open_hard(self.popup["lid"])
@@ -656,7 +657,7 @@ class MenuScreen(tk.Frame):
         lid, name = LEVELS[index]
         if self.hard and lid not in HARD_LEVELS:
             audio.play("wrong")
-            self.say("HARD MODE: ONLY THE TRACE CHALLENGES OF LEVELS 1-3")
+            self.say("HARD MODE: ONLY THE TIMING AND TRACE CHALLENGES OF LEVELS 1-3")
             return
         if not self.save.is_unlocked(lid):
             audio.play("wrong")

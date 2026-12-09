@@ -162,7 +162,7 @@ class App:
         self.show_menu(message=None if on else "NORMAL MODE", seconds=4)
 
     def open_hard(self, level_id):
-        """A hard-mode trace challenge ("level1" / "level2" / "level3")."""
+        """A hard-mode timing / trace challenge ("level1" / "level2" / "level3")."""
         from screen_hard import SCREENS
         self._swap(lambda parent: SCREENS[level_id](parent, self), track="hard")
         self.level_id = "hard_" + level_id

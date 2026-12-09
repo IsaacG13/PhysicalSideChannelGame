@@ -479,7 +479,7 @@ EXPLANATIONS = {
     ],
 }
 STRUGGLING_NOTE = ("Struggling? It is recommended to look over the introduction and "
-                   "the trace challenge information again.")
+                   "the timing and trace challenge information again.")
 for _lid, _pool in POOLS.items():
     for _q, _text in zip(_pool, EXPLANATIONS[_lid]):
         _q["explanation"] = list(_text) + [STRUGGLING_NOTE]

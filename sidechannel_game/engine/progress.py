@@ -16,7 +16,7 @@ What is stored
     levels     per level: whether it was completed (= passed) plus score details.
                A failed level keeps only {failed, score, max_score, fails}.
                Levels 1-3 are stored as two SUB-LEVELS each (see SUBLEVELS):
-               "level1a" (trace challenge) and "level1b" (short response).
+               "level1a" (timing challenge) and "level1b" (short response).
     settings   sound-effects / music on-off
     flags      small "have we shown this once" markers (e.g. the Level 1 tour)
                plus which pool questions were asked last (see pick_question)
@@ -48,11 +48,11 @@ LEVELS = [
 LEVEL_IDS = [lid for lid, _ in LEVELS]
 
 # Levels 1-3 are split into two parts that are played and scored separately:
-#   A  trace challenge  (find the key / bit count)   3 / 2 / 1 points
+#   A  timing / trace challenge  (find the bit count / key)   3 / 2 / 1 points
 #   B  short response   (explain it in writing)      7 points
 # B unlocks once A is passed; the next level unlocks once A and B are passed.
 SUBLEVELS = {
-    "level1": [("level1a", "LEVEL 1A - TRACE CHALLENGE"), ("level1b", "LEVEL 1B - SHORT RESPONSE")],
+    "level1": [("level1a", "LEVEL 1A - TIMING CHALLENGE"), ("level1b", "LEVEL 1B - SHORT RESPONSE")],
     "level2": [("level2a", "LEVEL 2A - TRACE CHALLENGE"), ("level2b", "LEVEL 2B - SHORT RESPONSE")],
     "level3": [("level3a", "LEVEL 3A - TRACE CHALLENGE"), ("level3b", "LEVEL 3B - SHORT RESPONSE")],
 }
@@ -71,7 +71,7 @@ for _lid, _subs in SUBLEVELS.items():                     # a level = the sum of
 
 # A level is passed with at least this share of its points; below it the level
 # is failed, stays incomplete, and must be played again before the next unlocks.
-# Exception: a TRACE CHALLENGE is passed with any points at all (solved on
+# Exception: a TIMING / TRACE CHALLENGE (part A) is passed with any points at all (solved on
 # attempt 1, 2 or 3); it fails only when all 3 attempts are wrong.
 PASS_FRACTION = 0.70
 
@@ -80,7 +80,7 @@ PASS_FRACTION = 0.70
 SEEDED_LEVELS = TRACE_PARTS
 
 
-# Hard mode: only the three trace challenges, one attempt, against the clock.
+# Hard mode: only the three part-A challenges (timing, SPA, SNR), one attempt, against the clock.
 # The device specs come from the hard seed: S takes HARD_S_RANGE µs and M is
 # HARD_RATIO_RANGE times S. Noise is HARD_NOISE times the normal level.
 HARD_LEVELS = ("level1", "level2", "level3")
@@ -114,7 +114,7 @@ def fmt_points(x):
 
 def passed(score, max_score, level_id=None):
     """True if score is at least PASS_FRACTION of max_score (any points at all
-    for a trace challenge)."""
+    for a timing / trace challenge)."""
     if level_id in TRACE_PARTS:
         return score > 0
     return max_score > 0 and score >= PASS_FRACTION * max_score - 1e-9
@@ -273,7 +273,7 @@ class SaveData:
         return bool(self.data["levels"].get(level_id, {}).get("completed"))
 
     def made_up(self, level_id):
-        """A level whose short response was failed, but whose trace challenge
+        """A level whose short response was failed, but whose timing / trace challenge
         was passed with enough points that the level total still reaches 70%
         (e.g. 3 + 4 = 7 of 10). Such a level counts as passed."""
         if level_id not in SUBLEVELS:
@@ -332,7 +332,7 @@ class SaveData:
 
     def retry(self, level_id):
         """Erase a part's previous attempt so it can be played again. Retrying a
-        trace challenge scrambles the seed (new key). Returns the new seed or None."""
+        timing / trace challenge scrambles the seed (new key). Returns the new seed or None."""
         self.data["levels"].pop(level_id, None)
         if level_id in SEEDED_LEVELS:
             return self.reseed()
