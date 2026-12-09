@@ -127,6 +127,12 @@ def check_question_pools():
             if not isinstance(pool, list) or len(pool) != 4:
                 problems.append("%s true/false page %d: pool should hold 4 questions"
                                 % (name, k))
+        import progress
+        from screen_intro import TF_POINTS
+        worth = sum(p.get("points", TF_POINTS) for p in pages if "tf" in p)
+        if worth != progress.MAX_SCORES[name]:
+            problems.append("%s: true/false points add up to %d, MAX_SCORES says %d"
+                            % (name, worth, progress.MAX_SCORES[name]))
     return problems
 
 

@@ -57,7 +57,7 @@ TRACE_PARTS = tuple(subs[0][0] for subs in SUBLEVELS.values())     # level1a, ..
 # the "0/0" placeholder everywhere.
 SHOW_REAL_SCORES = True
 PLACEHOLDER_SCORE = "0/0"          # levels with no scoring yet
-MAX_SCORES = {"intro": 10, "review": 30,
+MAX_SCORES = {"intro": 10, "review": 10,
               "level1a": 3, "level1b": 7, "level2a": 3, "level2b": 7,
               "level3a": 3, "level3b": 7}
 for _lid, _subs in SUBLEVELS.items():                     # a level = the sum of its parts
@@ -172,6 +172,11 @@ class SaveData:
                                   "max_score": MAX_SCORES[a]})
             levels.setdefault(b, {"completed": True, "score": int(old.get("sa_points", 0)),
                                   "max_score": MAX_SCORES[b]})
+        # The Review used to be out of 30 (5 per question); it is now out of 10.
+        rev = levels.get("review")
+        if rev and rev.get("max_score") == 30:
+            rev["score"] = int(round(rev.get("score", 0) * 10 / 30.0))
+            rev["max_score"] = 10
 
     def save(self):
         """Write atomically so a crash mid-write cannot corrupt the save."""

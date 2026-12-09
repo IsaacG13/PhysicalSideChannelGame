@@ -745,8 +745,22 @@ class Level1Screen(tk.Frame):
         self._modal_close = close            # ESC closes it (see retro_game.App)
         return body, close
 
+    def show_model_answer(self):
+        """Part B: the question that was answered and a model answer to it
+        (nothing about the trace challenge's answer)."""
+        q = question_pools.answered(self.save, "level1", self.question)
+        body, close = self._modal("EXPLANATION", "A model answer")
+        for text, color, fnt, pady in question_pools.model_answer_lines(q, C, self.F):
+            tk.Label(body, text=text, bg=C["panel2"], fg=color, font=fnt, wraplength=px(590),
+                     justify="left", anchor="w").pack(fill="x", pady=pady)
+        RetroButton(body, "GOT IT", close, font=self.F["btn"]).pack(anchor="e", pady=(6, 0))
+
     def show_explanation(self):
-        """The correct bit count and how to get it from the player's own data."""
+        """Part A: the correct bit count and (once 1B is submitted) how to get
+        it from the player's own data. Part B: the model answer."""
+        if self.part == "b":
+            self.show_model_answer()
+            return
         if not self.bits_done:
             return
         F = self.F
@@ -767,19 +781,10 @@ class Level1Screen(tk.Frame):
         if not self._b_done():
             # Before the written explanation is in, only the number is shown: the
             # reasoning would otherwise be copied straight into the short answer.
-            para("The full explanation - why timing reveals this, worked out from "
-                 "your own measurements - unlocks after you submit your written "
-                 "explanation.", C["muted"], pady=(2, 12))
+            para("How to work this out from your own measurements unlocks after you "
+                 "submit your written explanation in Level 1B.", C["muted"], pady=(2, 12))
             RetroButton(body, "GOT IT", close, font=F["btn"]).pack(anchor="e")
             return
-
-        # the model answer to the question this player was asked in Level 1B
-        q = question_pools.answered(self.save, "level1", self.question)
-        para("THE QUESTION", C["amber"], F["label"], pady=(4, 2))
-        para(q["question"], C["muted"])
-        para("A MODEL ANSWER", C["amber"], F["label"], pady=(4, 2))
-        for text in q["explanation"]:
-            para(text)
 
         squares = g.KEY_BITS * g.T_S_US
         para("YOUR KEY: T = 16 × %.0f + %d × %.0f = %s µs  (without jitter)"

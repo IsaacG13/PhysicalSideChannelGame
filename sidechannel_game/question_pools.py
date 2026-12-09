@@ -461,6 +461,15 @@ for _lid, _pool in POOLS.items():
         _q["explanation"] = _text
 
 
+def model_answer_lines(question, C, fonts):
+    """(text, colour, font, pady) lines of the SEE FULL EXPLANATION box."""
+    lines = [("THE QUESTION", C["amber"], fonts["label"], (0, 2)),
+             (question["question"], C["muted"], fonts["small"], (0, 8)),
+             ("A MODEL ANSWER", C["amber"], fonts["label"], (4, 2))]
+    lines += [(t, C["text"], fonts["small"], (0, 8)) for t in question["explanation"]]
+    return lines
+
+
 def answered(save, level_id, current=None):
     """The question whose explanation to show: the one on screen if there is
     one, else the one the player last answered in part B (else question 1)."""

@@ -492,8 +492,7 @@ class PowerLevelScreen(tk.Frame):
                     text=("CORRECT!  +%d points" % self.bit_points) if self.bit_points
                     else "INCORRECT. No attempts left.")
             self.submit_btn.set_enabled(False)
-            self.explain_btn.config(text="SEE EXPLANATION" if self._b_done()
-                                    else "SEE THE ANSWER")
+            self.explain_btn.config(text="SEE THE ANSWER")
             if not self.explain_btn.winfo_ismapped():
                 self.explain_btn.pack(fill="x", pady=(8, 0))
             self.hint_panel.outer.pack_forget()
@@ -629,7 +628,20 @@ class PowerLevelScreen(tk.Frame):
             tk.Label(col, text="SM" if b == "1" else "S", bg=bg, fg=C["muted"],
                      font=font(7)).pack()
 
+    def show_model_answer(self):
+        """Part B: the question that was answered and a model answer to it
+        (nothing about the trace challenge's key)."""
+        q = question_pools.answered(self.save, self.LEVEL_ID, self.question)
+        body, close = self._modal("EXPLANATION", "A model answer")
+        for text, color, fnt, pady in question_pools.model_answer_lines(q, C, self.F):
+            self._para(body, text, color, fnt, pady)
+        RetroButton(body, "GOT IT", close, font=self.F["btn"]).pack(anchor="e", pady=(6, 0))
+
     def show_explanation(self):
+        """Part A: the key. Part B: the model answer."""
+        if self.part == "b":
+            self.show_model_answer()
+            return
         if not self.bits_done:
             return
         body, close = self._modal("THE ANSWER", "The secret key")
@@ -638,17 +650,6 @@ class PowerLevelScreen(tk.Frame):
         self._para(body, "Your answers: %d   -   %s" % (
             len(self.guesses), "solved on attempt %d" % self.attempt if solved else "not solved"),
             C["good"] if solved else C["bad"], self.F["smallb"])
-        if not self._b_done():
-            self._para(body, "The full explanation unlocks after you submit your written "
-                       "explanation.", C["muted"], pady=(2, 12))
-        else:
-            # the model answer to the question this player was asked in part B
-            q = question_pools.answered(self.save, self.LEVEL_ID, self.question)
-            self._para(body, "THE QUESTION", C["amber"], self.F["label"], pady=(4, 2))
-            self._para(body, q["question"], C["muted"])
-            self._para(body, "A MODEL ANSWER", C["amber"], self.F["label"], pady=(4, 2))
-            for p in q["explanation"]:
-                self._para(body, p)
         RetroButton(body, "GOT IT", close, font=self.F["btn"]).pack(anchor="e", pady=(6, 0))
 
     # ------------------------------------------------------- restart / back
