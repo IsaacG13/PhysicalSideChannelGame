@@ -187,22 +187,13 @@ automatically.
     flashes with the new values.
   - Clearing all three hard levels opens a trophy screen (both victory tunes play
     together). Its only button, TAKE THE TROPHY, returns to the menu, where a
-    sparkling trophy now sits on the table, in both modes. After that, NEW GAME (a manual re-seed) keeps every level open and
-    all progress. The NEW GAME screen's RESET COMPLETELY option erases everything,
+    sparkling trophy now sits on the table, in both modes. After that, NEW GAME (a
+    manual re-seed) keeps every level open and all progress. The NEW GAME screen's RESET COMPLETELY option erases everything,
     hard mode and trophy included.
 - **Sound:** the SOUND and MUSIC icons in the top-right of the main menu switch the
   effects and the background music on and off. Inside a level, press **Esc** to open
   the audio menu with the same two switches. Press Esc again (or RESUME) to close it.
-- **Developer mode (temporary):** the DEV MODE button on the main menu unlocks every
-  level and gives full points for every level and part not yet really played, so
-  the lock opens. Anything played while it is on is recorded as usual. Short-response
-  and true/false pages get a red DEV: NEXT QUESTION button that steps through the
-  whole question pool. While it is on, a DEV TOOLS button next to it opens a panel
-  for setting the score of every part by hand (written to the save as real
-  results; 0 erases a part) and for jumping to the congratulations screen. Its
-  UNLOCK HARD, CLEAR HARD (trophy), RESET HARD and TROPHY SCREEN buttons help
-  test hard mode. It
-  will be removed later.
+  A tip at the bottom of the Introduction's first page says so.
 - **Saving:** progress, scores and the seed are saved automatically.
 
 ### Command-line options
@@ -221,43 +212,71 @@ automatically.
 | macOS | `~/Library/Application Support/SideChannelGame/save.json` |
 | Linux | `~/.local/share/SideChannelGame/save.json` |
 
-If that folder can't be written, the game saves `save.json` next to the code.
+If that folder can't be written, the game saves `save.json` in the
+`sidechannel_game` folder.
 Delete the file to reset everything.
 
 ## Project layout
 
-All code lives in `sidechannel_game/`:
+```text
+PhysicalSideChannelGame/
+├── README.md
+└── sidechannel_game/
+    ├── retro_game.py        START HERE: python retro_game.py
+    ├── requirements.txt     NumPy, Matplotlib, pygame
+    ├── setup_venv.sh        Linux / macOS: create the virtual environment
+    ├── run.sh               ... and start the game with it
+    ├── content/             text, questions and numbers (the files to edit)
+    ├── screens/             one file per screen
+    ├── engine/              simulation, scoring, saving, sound, pixel art
+    ├── assets/sounds/       music and sound effects
+    └── tests/               selftest.py and the grader's example answers
+```
+
+**`content/`: what a teacher would edit**
+
+| File | What it holds |
+|---|---|
+| `intro_content.py` | Introduction pages, figures and their true/false pools |
+| `review_content.py` | Review overview page and its six true/false pools |
+| `question_pools.py` | Short-response questions, rubrics, model answers and sample answers (Levels 1-3) |
+| `power_rules.py` | Levels 2 and 3: names, briefings, hints and the original short-answer rubric |
+| `config.py` | Tunable numbers: key, timing jitter, batch sizes, attempts, power-trace model |
+
+**`screens/`: what the player sees**
+
+| File | Screen |
+|---|---|
+| `screen_menu.py`, `screen_seed.py` | Main menu and NEW GAME (seed) screen |
+| `screen_intro.py` | Introduction (reading pages, figures, true/false checks) |
+| `screen_review.py` | Review level (reuses the introduction screen) |
+| `screen_level1.py` | Level 1 (timing): part A (lab) and part B (short response) |
+| `screen_power.py` | Levels 2 and 3: parts A and B |
+| `screen_hard.py` | Hard mode: the three trace challenges against the clock |
+| `screen_congrats.py` | Congratulations (perfect run or challenge), the way into hard mode, and the trophy screen |
+| `tour.py` | The HOW TO PLAY tour shared by the Level 1-3 trace challenges |
+| `audio_menu.py` | The Esc audio menu shown inside levels |
+
+**`engine/`: how it works underneath**
 
 | File | What it does |
 |---|---|
-| `retro_game.py` | **Start here.** Window and moving between screens |
-| `screen_menu.py`, `screen_seed.py` | Main menu and NEW GAME (seed) screen |
-| `screen_intro.py`, `intro_content.py` | Introduction screens; the text and true/false pools live in `intro_content.py` |
-| `screen_review.py`, `review_content.py` | Review level (reuses the introduction screen); text and true/false pools in `review_content.py` |
-| `audio_menu.py` | The Esc audio menu shown inside levels |
-| `screen_level1.py` | Level 1 (timing attack): part A (lab) and part B (short response) |
-| `game_with_hints.py` | Level 1 simulation, hints and short-answer scoring |
-| `screen_power.py`, `power_rules.py` | Levels 2 and 3: parts A and B, and their text and hints |
-| `tour.py` | The HOW TO PLAY tour shared by the Level 1-3 trace challenges |
-| `screen_congrats.py` | The congratulations screen after the Review (perfect run or challenge), and the way into hard mode |
-| `screen_hard.py` | Hard mode: the three trace challenges against the clock |
-| `dev_tools.py` | Developer mode only: set scores by hand, jump to the congratulations screen |
-| `config.py` | Tunable numbers: key, timing jitter, batch sizes, attempts, power-trace model |
+| `game_with_hints.py` | Level 1 timing simulation, hints and short-answer grading |
 | `sim.py` | Power-trace model for Levels 2 and 3 |
-| `progress.py` | Save file, scores, pass mark, unlocking |
-| `audio.py`, `assets/sounds/` | Sound effects and background music |
+| `progress.py` | Save file, scores, pass mark, unlocking, hard mode |
+| `audio.py` | Sound effects and music |
 | `retro.py`, `pixelfont.py`, `scene_art.py` | Colours, fonts, widgets and pixel art |
-| `question_pools.py`, `grading_examples.py` | Short-response questions and rubrics, and example answers the grader is checked against |
-| `setup_venv.sh`, `run.sh` | Linux / macOS: create the virtual environment, and start the game with it |
-| `selftest.py` | Headless difficulty and grading check (see below) |
+
+`retro_game.py` adds the three code folders to Python's import path, so the files
+import each other by name as before.
 
 ### Tuning the difficulty
 
-Change the numbers in `config.py` (for example `L1_JITTER_SIGMA_IN_TM`, the timing
+Change the numbers in `content/config.py` (for example `L1_JITTER_SIGMA_IN_TM`, the timing
 jitter in multiples of one multiply time), then run:
 
 ```bash
-python selftest.py
+python tests/selftest.py
 ```
 
 It simulates many students with the same simulator the game uses and prints how
@@ -269,18 +288,20 @@ leakage-model questions, and one Review page must be all about leakage models.
 ### How short responses are graded
 
 Each question has three rubric points (3 + 2 + 2). A point is awarded when the answer
-mentions the right ideas, such as "multiply" and "1 bit", in one sentence or in two
-sentences next to each other. Each idea accepts many wordings, for example
-"multiplication", "an extra block", "1's" or "ones". Keyword lists and sentence
-fragments don't count.
+mentions the right ideas, such as "multiply" and "1 bit", in one sentence or spread
+over up to three sentences next to each other. Each idea accepts many wordings, for
+example "multiplication", "an extra block", "1's" or "ones", and common misspellings
+such as "multipy" or "averge" are forgiven. Keyword lists and fragments of fewer than
+three words don't count.
 
-`selftest.py` also grades the example answers in `grading_examples.py`:
+`tests/selftest.py` also grades the example answers in `grading_examples.py`:
 - every correct answer must get full marks
 - every answer with a mistake must miss at least one point
 - junk answers must score 0
 
-If students write a correct answer that loses points, add it to `CORRECT` there, widen
-the matching pattern in `question_pools.py`, and run `python selftest.py` again.
+If students write a correct answer that loses points, add it to `CORRECT` in
+`tests/grading_examples.py`, widen the matching pattern in
+`content/question_pools.py`, and run `python tests/selftest.py` again.
 
 ## Credits
 

@@ -4,7 +4,7 @@ grading_examples.py -- example answers for the short-response grader.
 selftest.py checks that every CORRECT answer here gets full marks, every
 WRONG one misses at least one rubric point, and every JUNK answer gets 0.
 When you change a question or the patterns in question_pools.py, run
-    python selftest.py
+    python tests/selftest.py
 and add the answers your students actually write to CORRECT, so the grader
 keeps accepting them. The lists follow the order of the questions in
 question_pools.py (5 per level).

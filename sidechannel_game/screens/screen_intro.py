@@ -35,7 +35,8 @@ import scene_art
 from retro import (C, Pips, ReadOnlyText, RetroButton, font, hexcolor, panel, px, topbar)
 import retro
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+# The game folder (one up from this file): assets/ and save.json live there.
+GAME_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIG_W, FIG_H = 560, 340          # size of the figure area in pixels
 TF_POINTS = 2.5                  # points per true/false question (4 x 2.5 = 10)
 
@@ -498,7 +499,7 @@ class IntroScreen(tk.Frame):
         if figure in FIGURES:
             FIGURES[figure](canvas, self.F)
             return
-        path = os.path.join(HERE, figure)                # a picture the author supplied
+        path = os.path.join(GAME_DIR, figure)                # a picture the author supplied
         try:
             image = tk.PhotoImage(file=path)
             self._images.append(image)

@@ -2,7 +2,7 @@
 selftest.py -- check that the difficulty settings in config.py do what you
 think they do, WITHOUT launching the GUI.
 
-    python selftest.py
+    python tests/selftest.py
 
 It simulates many students (many random seeds) and reports:
   * Level 1: how often rounding the mean timing gives the right 1-bit count,
@@ -16,6 +16,14 @@ It simulates many students (many random seeds) and reports:
 
 The decoder here is a testing tool, not part of the game.
 """
+
+import os
+import sys
+
+# Run from anywhere: python tests/selftest.py
+_GAME_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _folder in ("engine", "content", "screens", "tests"):
+    sys.path.insert(0, os.path.join(_GAME_DIR, _folder))
 
 import numpy as np
 

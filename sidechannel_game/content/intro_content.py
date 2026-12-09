@@ -22,7 +22,7 @@ Each page is a dictionary. There are two kinds:
 Notes
   * Wrap a phrase in **double asterisks** to highlight it as a key term.
   * "figure" is optional. It can be the name of a built-in drawing (see
-    FIGURES at the bottom of screen_intro.py: padlock, leak, square_multiply,
+    FIGURES at the bottom of screens/screen_intro.py: padlock, leak, square_multiply,
     hamming, trace, models, challenges) OR the path of your own picture, e.g. "assets/my_figure.png"
     (PNG or GIF, roughly 560 x 340 pixels works best). Put the file in a folder
     called assets next to the game files.

@@ -19,7 +19,7 @@ A question is a dictionary:
     "explanation": paragraphs shown by SEE FULL EXPLANATION (EXPLANATIONS below)
 
 TINKER: edit, add or swap questions freely; keep 7 points per question (or
-change MAX_SCORE in the level screens). Run  python selftest.py  afterwards:
+change MAX_SCORE in the level screens). Run  python tests/selftest.py  afterwards:
 it checks that each question has a full-marks sample answer in SAMPLES.
 """
 

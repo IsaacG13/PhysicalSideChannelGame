@@ -133,7 +133,8 @@ def default_save_path():
 
 
 def fallback_save_path():
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "save.json")
+    game_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(game_dir, "save.json")
 
 
 def random_seed():
