@@ -32,18 +32,58 @@ On macOS and Linux use `python3` instead of `python`.
   "tcl/tk and IDLE" ticked and tick "Add python.exe to PATH".
 - **macOS:** install Python from [python.org](https://www.python.org/downloads/).
   Homebrew Python also needs `brew install python-tk`.
-- **Linux:** install Tkinter with your package manager first:
-  - Debian/Ubuntu: `sudo apt install python3-tk python3-pip`
-  - Fedora: `sudo dnf install python3-tkinter python3-pip`
-  - Arch: `sudo pacman -S tk python-pip`
+- **Linux:** see [Linux: virtual environment](#linux-virtual-environment) below.
 
-  If pip refuses with "externally managed environment", use a virtual environment:
+### Linux: virtual environment
 
-  ```bash
-  python3 -m venv .venv
-  source .venv/bin/activate
-  pip install -r requirements.txt
-  ```
+On Linux the easiest way to run the game is a Python **virtual environment**: a
+private folder (`sidechannel_game/.venv`) that holds the game's packages, so nothing
+is installed system-wide and pip's "externally managed environment" error can't
+happen.
+
+1. Install Python, Tkinter and the venv module with your package manager. Tkinter
+   can't come from pip, so it has to be installed this way:
+
+   | Distribution | Command |
+   |---|---|
+   | Debian / Ubuntu / Mint | `sudo apt install python3 python3-tk python3-venv` |
+   | Fedora | `sudo dnf install python3 python3-tkinter` |
+   | Arch / Manjaro | `sudo pacman -S python tk` |
+
+2. Create the environment and install the packages. You only need to do this once:
+
+   ```bash
+   cd sidechannel_game
+   ./setup_venv.sh
+   ```
+
+   The script checks for Python 3.9+, Tkinter and the venv module, and says exactly
+   what to install if one is missing. It then creates `.venv` and installs NumPy,
+   Matplotlib and pygame into it. If pygame won't install, it tries `pygame-ce`
+   instead. It is safe to run again. To use a particular Python, run
+   `PYTHON=python3.12 ./setup_venv.sh`.
+
+3. Start the game:
+
+   ```bash
+   ./run.sh
+   ```
+
+   `run.sh` takes the same options as `retro_game.py`, for example `./run.sh --new`.
+
+To do the same by hand:
+
+```bash
+cd sidechannel_game
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python retro_game.py
+```
+
+After `source .venv/bin/activate`, `python` and `pip` use the environment until
+you type `deactivate` or close the terminal. To start over, delete the `.venv`
+folder and run `./setup_venv.sh` again. The `.venv` folder is ignored by git.
 
 pygame is only used for sound. Without it (or without a sound device) the game
 runs silently, and the terminal shows a line starting with `[audio] Sound is OFF`
@@ -125,7 +165,6 @@ All code lives in `sidechannel_game/`:
 | `screen_menu.py`, `screen_seed.py` | Main menu and NEW GAME (seed) screen |
 | `screen_intro.py`, `intro_content.py` | Introduction screens; the text and true/false pools live in `intro_content.py` |
 | `screen_review.py`, `review_content.py` | Review level (reuses the introduction screen); text and true/false pools in `review_content.py` |
-| `question_pools.py` | Short-answer question pools of Levels 1-3, with their rubrics |
 | `audio_menu.py` | The Esc audio menu shown inside levels |
 | `screen_level1.py` | Level 1 (timing attack): part A (lab) and part B (short response) |
 | `game_with_hints.py` | Level 1 simulation, hints and short-answer scoring |
@@ -135,7 +174,9 @@ All code lives in `sidechannel_game/`:
 | `progress.py` | Save file, scores, pass mark, unlocking |
 | `audio.py`, `assets/sounds/` | Sound effects and background music |
 | `retro.py`, `pixelfont.py`, `scene_art.py` | Colours, fonts, widgets and pixel art |
-| `selftest.py` | Headless difficulty check (see below) |
+| `question_pools.py`, `grading_examples.py` | Short-response questions and rubrics, and example answers the grader is checked against |
+| `setup_venv.sh`, `run.sh` | Linux / macOS: create the virtual environment, and start the game with it |
+| `selftest.py` | Headless difficulty and grading check (see below) |
 
 ### Tuning the difficulty
 
@@ -150,6 +191,22 @@ It simulates many students with the same simulator the game uses and prints how
 often the correct answer comes out for different amounts of data. It also checks the
 question pools: every short-answer question needs a full-marks sample answer in
 `question_pools.SAMPLES`, and every true/false page needs 4 questions.
+
+### How short responses are graded
+
+Each question has three rubric points (3 + 2 + 2). A point is awarded when the answer
+mentions the right ideas, such as "multiply" and "1 bit", in one sentence or in two
+sentences next to each other. Each idea accepts many wordings, for example
+"multiplication", "an extra block", "1's" or "ones". Keyword lists and sentence
+fragments don't count.
+
+`selftest.py` also grades the example answers in `grading_examples.py`:
+- every correct answer must get full marks
+- every answer with a mistake must miss at least one point
+- junk answers must score 0
+
+If students write a correct answer that loses points, add it to `CORRECT` there, widen
+the matching pattern in `question_pools.py`, and run `python selftest.py` again.
 
 ## Credits
 

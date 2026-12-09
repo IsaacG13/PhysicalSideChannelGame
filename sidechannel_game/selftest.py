@@ -11,7 +11,8 @@ It simulates many students (many random seeds) and reports:
   * Level 3: how often it reads the key from the average of N traces
   * Protected device: the same decoder should do no better than chance
   * Question pools: every short-answer question has a full-marks sample
-    answer, and every true/false page has a pool of 4 questions
+    answer, the examples in grading_examples.py are graded as expected, and
+    every true/false page has a pool of 4 questions
 
 The decoder here is a testing tool, not part of the game.
 """
@@ -94,6 +95,26 @@ def check_question_pools():
             if any(met for _, met, _, _ in qp.score(q, "I am not sure about this one, "
                                                        "it is a very hard question.")):
                 problems.append("%s question %d: a blank answer scores points" % (lid, i))
+    import grading_examples as ex
+    for lid, per_question in ex.CORRECT.items():
+        for i, answers in enumerate(per_question):
+            q = qp.POOLS[lid][i]
+            for ans in answers:
+                got = sum(q["points"][rid] for rid, met, _, _ in qp.score(q, ans) if met)
+                if got != qp.max_points(q):
+                    problems.append("%s question %d: correct example scores %d / %d: %s..."
+                                    % (lid, i + 1, got, qp.max_points(q), ans[:50]))
+    for (lid, n), ans in ex.WRONG.items():
+        q = qp.POOLS[lid][n - 1]
+        got = sum(q["points"][rid] for rid, met, _, _ in qp.score(q, ans) if met)
+        if got >= qp.max_points(q):
+            problems.append("%s question %d: wrong example gets full marks" % (lid, n))
+    for lid, pool in qp.POOLS.items():
+        for i, q in enumerate(pool, 1):
+            for ans in ex.JUNK:
+                if any(met for _, met, _, _ in qp.score(q, ans)):
+                    problems.append("%s question %d: junk answer scores: %s..."
+                                    % (lid, i, ans[:40]))
     for name, pages, slots in (("intro", intro_content.PAGES, 2),
                                ("review", review_content.PAGES, 6)):
         tf = [p["tf"] for p in pages if "tf" in p]
