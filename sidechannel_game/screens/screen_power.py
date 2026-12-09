@@ -629,7 +629,7 @@ class PowerLevelScreen(TourMixin, tk.Frame):
                 shade.destroy()
             except tk.TclError:
                 pass
-        self._modal_close = close            # ESC closes it (see retro_game.App)
+        self._modal_close = close            # ESC closes it (see App (576_PhysicalSideChannelAttackGame.py))
         return body, close
 
     def _para(self, body, text, color=None, fnt=None, pady=(0, 8)):

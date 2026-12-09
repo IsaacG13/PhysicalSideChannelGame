@@ -1,5 +1,5 @@
 """
-retro_game.py -- START THE GAME HERE:   python retro_game.py
+576_PhysicalSideChannelAttackGame.py -- START THE GAME HERE:   python 576_PhysicalSideChannelAttackGame.py
 
 Flow:  (first launch) NEW GAME screen -> main menu -> levels.
        (later launches) main menu straight away, with your saved seed and
