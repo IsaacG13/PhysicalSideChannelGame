@@ -19,6 +19,10 @@ Levels 1 - 3 involve trace based challenges that are followed up with short resp
 
 Final presentation audio mp3: [ECE576-FinalPresentation-Gonzalez-Aghazadeh.mp3](presentation/ECE576-FinalPresentation-Gonzalez-Aghazadeh.mp3)
 
+## Final write-up - PDF report
+
+Final write-up pdf: [ECE576-FinalWriteUp-Gonzalez-Aghazadeh.pdf](report/ECE576-FinalWriteUp-Gonzalez-Aghazadeh.pdf)
+
 ## Quick start
 
 You need **Python 3.9+** with **Tkinter**, plus the packages in
