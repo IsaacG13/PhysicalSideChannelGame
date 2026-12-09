@@ -25,7 +25,7 @@ PAGES = [
         "text": [
             "This final level checks the concepts you explored in the game with six "
             "**true/false** questions.",
-            "Questions 1-2 are about **timing analysis** (Level 1), question 3 about "
+            "Questions 1-2 are about **timing analysis** (Level 1), question 3 is about "
             "**simple power analysis** (Level 2), question 4 is about **leakage "
             "models** and 5-6 are about **noise, averaging and SNR** (Level 3).",
             "The timing questions are worth 1 point each and the others 2 points each. "
@@ -50,7 +50,7 @@ PAGES = [
             {"statement": "A single timing measurement is enough to count the 1 bits "
                           "reliably.",
              "answer": False,
-             "explanation": "Jitter moves one run by about one multiply, so you average "
+             "explanation": "Jitter moves one run by more than one multiply, so you average "
                             "many runs."},
             {"statement": "The timing leak exists because the multiply only happens "
                           "for 1 bits.",

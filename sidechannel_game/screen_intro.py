@@ -23,6 +23,7 @@ TINKER:
 """
 
 import os
+import re
 import tkinter as tk
 
 import numpy as np
@@ -332,15 +333,15 @@ def fig_challenges(c, F):
 def _balanced_wrap(text, fnt, base, widest):
     """A wrap width for `text` in `fnt`, at least `base` pixels, widened (up to
     `widest`) until no line is left holding a single word."""
-    import tkinter.font as tkfont
-    f = tkfont.Font(font=fnt)
-    words = text.split()
+    interp = tk._default_root.tk                # measure the exact font spec (a Font
+    measure = lambda t: int(interp.call("font", "measure", fnt, t))   # object rounds px sizes)
+    words = re.findall(r"\S+\s*", text)        # keep each word's own spacing
 
     def lines(width):
         out, cur = [], []
         for w in words:
-            trial = " ".join(cur + [w])
-            if cur and f.measure(trial) > width:
+            trial = "".join(cur + [w]).rstrip()
+            if cur and measure(trial) > width:
                 out.append(cur)
                 cur = [w]
             else:
@@ -504,7 +505,7 @@ class IntroScreen(tk.Frame):
 
     def _render_tf(self, page):
         tf = self.tf[self.index]
-        box = panel(self.body, page["title"], self.F, expand=True, ipadx=px(60), ipady=px(34))
+        box = panel(self.body, page["title"], self.F, expand=True, ipadx=px(60), ipady=px(16))
         tk.Label(box, text="TRUE OR FALSE?", bg=C["panel"], fg=C["cyan"],
                  font=font(26, True)).pack(pady=(4, 18))
         statement_font = font(20, True)
@@ -523,7 +524,7 @@ class IntroScreen(tk.Frame):
             b.config(pady=14)
         self.feedback = tk.Label(box, text="", bg=C["panel"], font=font(14, True),
                                  wraplength=wrap, justify="center")
-        self.feedback.pack(pady=(30, 6))
+        # packed by _show_feedback, so an unanswered box has no empty space at the bottom
         if self.index in self.tf_results:                # already answered (came back)
             self._show_feedback(self.tf_results[self.index])
         if self.save.dev_mode and not self.review:       # developer mode: browse the pool
@@ -554,9 +555,17 @@ class IntroScreen(tk.Frame):
         tf = self.tf[self.index]
         self.true_btn.set_enabled(False)
         self.false_btn.set_enabled(False)
-        self.feedback.config(
-            text=("CORRECT!  " if correct else "NOT QUITE.  ") + tf["explanation"],
-            fg=C["good"] if correct else C["bad"])
+        text = (("CORRECT!  " + tf["explanation"]) if correct
+                else ("NOT QUITE.  " + tf.get("explanation_wrong", tf["explanation"])))
+        # Narrow the wrap until no line is left holding a single word.
+        fnt, wrap = self.feedback.cget("font"), int(self.feedback.cget("wraplength"))
+        for w in range(wrap, int(wrap * 0.6), -px(10)):
+            if _balanced_wrap(text, fnt, w, w + 1) == w:
+                wrap = w
+                break
+        self.feedback.config(text=text, wraplength=wrap,
+                             fg=C["good"] if correct else C["bad"])
+        self.feedback.pack(pady=(22, 0))
 
     def _refresh_next(self):
         page = self.pages[self.index]

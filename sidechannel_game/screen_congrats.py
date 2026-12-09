@@ -37,7 +37,7 @@ PERFECT_TEXT = (
 )
 PASSED_TEXT = (
     "You passed every level and the lock is open!\n\n"
-    "CHALLENGE: score perfect on every level. On the menu, "
+    "CHALLENGE: Score perfect on every level. On the menu, "
     "parts without full marks have a red retry arrow next to their name.\n\n"
     "Rumor has it that a perfected save unlocks a special challenge..."
 )
@@ -46,9 +46,9 @@ HARD_TEXT = (
     "challenges with:\n\n"
     "  - time-constrained levels\n"
     "  - one attempt, no hints\n"
-    "  - no briefing or device specs: S and M\n"
-    "    are seeded, so note them down from\n"
-    "    the menu\n"
+    "  - no briefing or specs in the level:\n"
+    "    S and M are seeded, so note them\n"
+    "    down from the specs box on the menu\n"
     "  - 20% more noise\n\n"
     "Clear all three to win a trophy. Your normal progress is kept and may "
     "be returned to from the main menu."

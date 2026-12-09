@@ -153,7 +153,7 @@ SA_MAX_POINTS = sum(RUBRIC_POINTS.values())
 HINTS = [
     "Every run does exactly 16 squares, no matter what the key is. The only thing "
     "that changes the run time is how many multiplies happen.",
-    "Don't trust a single run: jitter moves it by about one multiply. Use the MEAN "
+    "Don't trust a single run: jitter moves it by more than one multiply. Use the MEAN "
     "time, and add batches until the running mean stops moving.",
     "Take the mean time, subtract the time of the 16 squares, then divide what is "
     "left by the time of one multiply. Round to the nearest whole number.",
@@ -186,12 +186,28 @@ def _normalise(text: str) -> str:
     t = re.sub(r"\bt_?m\b", "t_M multiply", t, flags=re.I)    # t_M is the multiply time
     t = re.sub(r"\bt_?s\b", "t_S square", t, flags=re.I)      # t_S is the square time
     t = re.sub(r"(?<=\w)/(?=\w)", " / ", t)                     # noise/jitter -> noise / jitter
+    for rx, good in _TYPOS:                                     # forgive common misspellings
+        t = rx.sub(good, t)
     return t
+
+
+# Common misspellings of answer keywords, so a typo doesn't cost a rubric point.
+_TYPOS = [(re.compile(r, re.I), good) for r, good in (
+    (r"\bmu(l|ll|lt|tl|il|li)(t|tt)?i?(p|pp)l?(y|ies|ied|ying|ication)\b", "multiply"),
+    (r"\bmulitpl\w*|\bmultipul\w*|\bmuliplication\b", "multiply"),
+    (r"\ba(v|vv)(e|a)?r(a|e)?g(e|es|ed|ing)?\b", "average"),
+    (r"\bsq(au|uar|aure|are|ure)\w*", "square"),
+    (r"\bnos(i|ie|ei)\w*|\bnoize\w*", "noise"),
+    (r"\bjit(t)?er(s|ing|y)?\b|\bjiter\w*", "jitter"),
+    (r"\bha(m|mm)(m)?ing\b", "Hamming"),
+    (r"\bsubstract\w*", "subtract"),
+    (r"\bsignel\w*|\bsingal\w*", "signal"),
+)]
 
 
 def _is_prose(words: list[str]) -> bool:
     """True for a real sentence, False for a fragment or a list of keywords."""
-    if len(words) < 4:
+    if len(words) < 3:
         return False
     small = sum(1 for w in words if w.lower() in _FUNCTION_WORDS)
     return small >= 1 and small / len(words) >= 0.1
@@ -208,13 +224,15 @@ def score_with_rubric(text: str, rubric, rx: dict) -> list[tuple[str, bool, str,
     """Score `text` against any rubric [(id, needs, description, hint), ...].
 
     An item is met when every entry of `needs` is found in ONE
-    real sentence, or in two sentences next to each other (students often split
-    one idea over two sentences: "A 1 bit adds a multiply. That takes longer.").
+    real sentence, or in two or three sentences next to each other (students often
+    split one idea over sentences: "A 1 bit adds a multiply. That takes longer.").
+    Common misspellings of keywords are forgiven (see _TYPOS).
     An entry is a key of `rx`, or several keys joined by "|" meaning any one of
     them will do ("one|mult"). Fragments and keyword lists don't count.
     Also used by Levels 2 and 3."""
     sents = _sentences(text)
-    windows = sents + [a + " " + b for a, b in zip(sents, sents[1:])]
+    windows = (sents + [a + " " + b for a, b in zip(sents, sents[1:])]
+               + [" ".join(t) for t in zip(sents, sents[1:], sents[2:])])
     out = []
     for rid, needs, desc, hint in rubric:
         met = any(all(any(rx[k].search(w) for k in n.split("|")) for n in needs)
