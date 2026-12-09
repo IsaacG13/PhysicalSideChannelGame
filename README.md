@@ -10,8 +10,8 @@ power it draws.
 | Introduction | What side channels and leakage are (reading + true/false checks) | Playable |
 | Level 1: Timing | Count the 1 bits of a square-and-multiply key from execution times | Playable |
 | Level 2: SPA | Read all 16 key bits from one power trace | Playable |
-| Level 3: SPA Advanced | Average noisy traces; compare with a protected lock | Playable |
-| Review | Recap of Levels 1-3 and six true/false questions (Levels 1-3, one always on leakage models) | Playable |
+| Level 3: SNR | Average noisy traces to raise the signal-to-noise ratio | Playable |
+| Review | An overview page, then six true/false questions (Levels 1-3, one always on leakage models) | Playable |
 
 ## Quick start
 
@@ -109,6 +109,9 @@ automatically.
     response without full marks has a TRY AGAIN button (above FINISH LEVEL and
     above BACK TO MENU on the results screen): it erases that attempt and starts
     again with a different question.
+- **How to play:** every trace challenge (Levels 1-3) opens with a step-by-step
+  tour that highlights each panel; replay it with ? HOW TO PLAY. Hints sit under
+  the submit box. Level 3 has 100 traces to acquire, in batches of up to 50.
 - **Unlocking:** the next level unlocks when both parts are passed, or when part B
   was failed but the level total still reaches 70% (7 of 10), e.g. 3 + 4. Retrying
   part A for more points can therefore make up for a weak short response; the menu
@@ -173,8 +176,8 @@ automatically.
   - The device specs are seeded: S is 132-156 µs and M is 1.23-1.45 × S. They are
     shown only on the menu (DEVICE SPECS, above the board), so note them down. The
     hard-mode menu shows no pop-up messages.
-  - Every hard level has a clock (Level 1: 10 seconds, Level 2: 1 minute, Level 3:
-    1 minute 30 seconds, ticking every second), one attempt,
+  - Every hard level has a clock (Level 1: 10 seconds, Level 2: 45 seconds, Level 3:
+    1 minute, ticking every second), one attempt,
     no hints, no mission briefing, device specs or objective, 20% more noise and
     crimson colours. Level 1 hides the run statistics and allows 5 batches of 20
     runs; Levels 2 and 3 have no zoom; Level 3 acquires 10 traces at a time up to
@@ -233,6 +236,7 @@ All code lives in `sidechannel_game/`:
 | `screen_level1.py` | Level 1 (timing attack): part A (lab) and part B (short response) |
 | `game_with_hints.py` | Level 1 simulation, hints and short-answer scoring |
 | `screen_power.py`, `power_rules.py` | Levels 2 and 3: parts A and B, and their text and hints |
+| `tour.py` | The HOW TO PLAY tour shared by the Level 1-3 trace challenges |
 | `screen_congrats.py` | The congratulations screen after the Review (perfect run or challenge), and the way into hard mode |
 | `screen_hard.py` | Hard mode: the three trace challenges against the clock |
 | `dev_tools.py` | Developer mode only: set scores by hand, jump to the congratulations screen |

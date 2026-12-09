@@ -83,7 +83,7 @@ def fig_padlock(c, F):
     c.create_text(x, 124, text="UNBREAKABLE", anchor="w", fill=C["good"], font=_fonts(F, 28))
     c.create_text(x, 190, text="THE CHIP", anchor="w", fill=C["muted"], font=_fonts(F, 13))
     c.create_text(x, 224, text="LEAKS", anchor="w", fill=C["bad"], font=_fonts(F, 28))
-    c.create_text(FIG_W // 2, FIG_H - 22, text="Strong math on leaky hardware is still leaky.",
+    c.create_text(FIG_W // 2, FIG_H - 22, text="Strong encryption on leaking hardware is still vulnerable",
                   fill=C["muted"], font=_fonts(F, 10, False))
 
 
@@ -112,7 +112,7 @@ def fig_leak(c, F):
     _rect(c, 392, 96, 538, 236, C["panel"], C["bad"], 4)
     c.create_text(465, 146, text="ATTACKER", fill=C["bad"], font=_fonts(F, 16))
     c.create_text(465, 176, text="with a scope", fill=C["muted"], font=_fonts(F, 11, False))
-    c.create_text(FIG_W // 2, FIG_H - 22, text="The secret leaks out through the physics.",
+    c.create_text(FIG_W // 2, FIG_H - 22, text="The secret leaks out through the physics",
                   fill=C["muted"], font=_fonts(F, 10, False))
 
 
@@ -147,7 +147,7 @@ def fig_square_multiply(c, F):
     _rect(c, 60, 268, 84, 290, C["amber"])
     c.create_text(96, 279, text="M  MULTIPLY: only if the bit is 1", anchor="w",
                   fill=C["text"], font=_fonts(F, 11, False))
-    c.create_text(FIG_W // 2, FIG_H - 22, text="M takes 1.5 x as long as S.",
+    c.create_text(FIG_W // 2, FIG_H - 22, text="M takes 1.5 x as long as S",
                   fill=C["muted"], font=_fonts(F, 10, False))
 
 
@@ -181,7 +181,7 @@ def fig_hamming(c, F):
                       font=_fonts(F, 14))
         c.create_text(x + 28, base + 16, text=name, fill=C["muted"], font=_fonts(F, 11))
     c.create_line(340, base, 540, base, fill=C["border_hi"], width=3)
-    c.create_text(24, FIG_H - 22, text="More 1 bits in the data = a taller block.",
+    c.create_text(24, FIG_H - 22, text="More 1 bits in the data = a taller block",
                   anchor="w", fill=C["muted"], font=_fonts(F, 10, False))
 
 
@@ -225,6 +225,56 @@ def fig_trace(c, F):
     plot(206, noisy, C["amber"], "LOW SNR: THE PATTERN IS BURIED IN NOISE")
 
 
+def fig_challenges(c, F):
+    """The three challenges side by side: timing (total run time), SPA (the
+    shape of one clean trace) and SNR (the same trace buried in noise)."""
+    rng = np.random.default_rng(5)
+    left, right = 24, FIG_W - 24
+    # 1. timing: two keys, two total run times
+    c.create_text(left, 14, text="1. TIMING: MORE 1 BITS = A LONGER RUN", anchor="w",
+                  fill=C["cyan"], font=_fonts(F, 10))
+    unit = (right - left - 150) / (16 + 1.5 * 12)
+    for k, (ones, label) in enumerate(((4, "KEY A: 4 ONES"), (12, "KEY B: 12 ONES"))):
+        y = 32 + k * 24
+        c.create_text(left, y + 8, text=label, anchor="w", fill=C["muted"],
+                      font=_fonts(F, 9, False))
+        x0 = left + 120
+        x_s = x0 + 16 * unit
+        _rect(c, x0, y, x_s, y + 16, C["cyan"])
+        _rect(c, x_s, y, x_s + 1.5 * ones * unit, y + 16, C["amber"])
+    # 2. SPA and 3. SNR: one trace, clean and noisy
+    bits = [1, 0, 1, 1, 0]
+    s_len, m_len, gap, pad = 10, 15, 4, 4
+    values, spans = [0.0] * pad, []
+    for bit in bits:
+        start = len(values)
+        n = s_len + (m_len if bit else 0)
+        values += [float(rng.integers(13, 20))] * n
+        spans.append((start, start + n, bit))
+        values += [0.0] * gap
+    values += [0.0] * pad
+    clean = np.array(values)
+    noisy = clean + rng.normal(0, 7.0, len(clean))
+
+    def plot(y_top, data, color, label, h=92):
+        _rect(c, left, y_top, right, y_top + h, C["inset"], C["border"], 2)
+        n = len(data)
+        step = (right - left - 8) / (n - 1)
+        pts = []
+        for i, v in enumerate(data):
+            y = y_top + h / 2 + 18 - v * 2.2
+            pts += [left + 4 + i * step, max(y_top + 4, min(y_top + h - 4, y))]
+        c.create_line(*pts, fill=color, width=2)
+        c.create_text(left, y_top - 11, text=label, anchor="w", fill=color, font=_fonts(F, 10))
+        return left + 4, step
+
+    x0, step = plot(110, clean, C["cyan"], "2. SPA: READ THE BITS FROM THE SHAPE")
+    for start, end, bit in spans:
+        c.create_text(x0 + (start + end) / 2 * step, 122, text="S+M = 1" if bit else "S = 0",
+                      fill=C["amber"] if bit else C["cyan"], font=_fonts(F, 10))
+    plot(236, noisy, C["amber"], "3. SNR: THE SAME TRACE BURIED IN NOISE")
+
+
 # Names usable as "figure" in intro_content.py
 FIGURES = {
     "padlock": fig_padlock,
@@ -232,6 +282,7 @@ FIGURES = {
     "square_multiply": fig_square_multiply,
     "hamming": fig_hamming,
     "trace": fig_trace,
+    "challenges": fig_challenges,
 }
 
 
@@ -336,10 +387,28 @@ class IntroScreen(tk.Frame):
                 canvas.scale("all", 0, 0, retro.UI["scale"], retro.UI["scale"])
 
         left = panel(self.body, page["title"], self.F, side="left", fill="both", expand=True)
-        text = ReadOnlyText(left, self.read_fonts, width=24)
-        text.config(spacing3=14)
-        text.pack(fill="both", expand=True)
-        text.set_paragraphs(page.get("text", []))
+        index = self.index
+
+        def fill(size):
+            """Write the text at `size`; if it doesn't fit the panel, try a
+            smaller size (long pages shrink a little instead of being cut off)."""
+            if self.index != index or not left.winfo_exists():
+                return
+            for w in left.winfo_children():
+                if isinstance(w, ReadOnlyText):
+                    w.destroy()
+            fonts = {**self.F, "body": font(size), "bodyb": font(size, True)}
+            text = ReadOnlyText(left, fonts, width=24)
+            text.config(spacing3=14 if size >= 14 else 10)
+            text.pack(fill="both", expand=True)
+            text.set_paragraphs(page.get("text", []))
+            if size > 11:
+                self.after(60, lambda: check(text, size))
+
+        def check(text, size):
+            if self.index == index and text.winfo_exists() and text.yview()[1] < 1.0:
+                fill(size - 1)
+        fill(14)
 
     def _draw_figure(self, canvas, figure):
         if figure in FIGURES:

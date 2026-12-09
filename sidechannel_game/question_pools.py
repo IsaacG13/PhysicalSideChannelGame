@@ -242,7 +242,7 @@ LEVEL2 = [
 ]
 
 # =============================================================================
-# LEVEL 3  -  noise and protection
+# LEVEL 3  -  signal-to-noise ratio
 # =============================================================================
 _L3 = power_rules.LEVELS["level3"]
 LEVEL3 = [
@@ -289,42 +289,41 @@ LEVEL3 = [
         ],
         "points": P,
     },
-    {   # 4: what always-multiply does
-        "question": ("In a few full sentences: explain what square-and-multiply-always "
-                     "does. Why does it defeat the timing attack from Level 1 as well as "
-                     "power analysis?"),
+    {   # 4: what SNR is
+        "question": ("In a few full sentences: what is the signal-to-noise ratio (SNR) "
+                     "of a power trace, and how does averaging many traces raise it?"),
         "rubric": [
-            ("R1", ("mult", "always"),
-             "It multiplies on every bit, and throws the result away for 0 bits.",
-             "What does the protected lock do differently on a 0 bit?"),
-            ("R2", ("time", "same"),
-             "So every key takes the same time, which defeats the timing attack.",
-             "How long does the protected lock take for different keys?"),
-            ("R3", ("same", "bit"),
-             "And every bit looks the same in the power trace.",
-             "What do 0 bits and 1 bits look like in the protected lock's trace?"),
+            ("R1", ("signal", "noise"),
+             "The SNR compares the size of the signal (the blocks) with the size of "
+             "the noise.",
+             "What two things does the SNR compare?"),
+            ("R2", ("avg", "noise", "cancel"),
+             "Averaging shrinks the random noise.",
+             "What does averaging do to random noise?"),
+            ("R3", ("signal", "repeat"),
+             "The lock's signal repeats exactly in every trace, so it keeps its size "
+             "while the noise shrinks, and the SNR goes up.",
+             "Does the signal change from one trace to the next?"),
         ],
         "points": P,
     },
-    {   # 5: why the waste is worth it
-        "question": ("The protected lock multiplies on every bit, yet its blocks still "
-                     "change height from one to the next. In a few full sentences: what "
-                     "does the game's leakage model say the heights depend on, why does "
-                     "the trace still not reveal the key, and why can't averaging more "
-                     "traces break it?"),
+    {   # 5: heights vs lengths
+        "question": ("In a noisy trace the block heights jump around. In a few full "
+                     "sentences: what does the game's leakage model say the heights "
+                     "depend on, how do you read the key bits from the averaged trace "
+                     "instead, and why does averaging make that possible?"),
         "rubric": [
             ("R1", ("height", "hw"),
              "Hamming weight leakage model: the heights follow the number of 1 bits in "
              "the data being processed, not the key bit.",
              "In the game's leakage model, what decides how tall a block is?"),
-            ("R2", ("same", "bit"),
-             "Every bit does a square and a multiply, so every bit shows the same "
-             "pattern.",
-             "What do 0 bits and 1 bits look like in the protected lock's trace?"),
-            ("R3", ("avg", "neg"),
-             "Averaging can't help: it only removes noise, and there is no key-dependent "
-             "difference left to reveal.",
-             "What would averaging need to find, and is it there?"),
+            ("R2", ("long", "mult"),
+             "A 1 bit adds a multiply, so its segment is longer: the key is in the "
+             "lengths of the segments, not the heights.",
+             "Which part of the trace shows the key bit?"),
+            ("R3", ("avg", "noise", "cancel"),
+             "Averaging cancels the random noise, so the segment lengths become clear.",
+             "What does averaging do to the noise that hides the segments?"),
         ],
         "points": P,
     },
@@ -342,8 +341,8 @@ EXPLANATIONS = {
             ("Every run does one square for each of the 16 key bits. A 1 bit adds a "
              "multiply on top, and a multiply takes extra time, so every 1 bit adds "
              "one multiply time to the total."),
-            ("So the total time is a direct count of the 1 bits: T = 16 × t_S + "
-             "(number of 1 bits) × t_M + jitter."),
+            ("So the total time is a direct count of the 1 bits: T = 16 × S + "
+             "(number of 1 bits) × M + jitter."),
             ("What timing cannot tell you is WHERE the 1 bits are. The total only "
              "adds the operations up: a multiply early in the key costs exactly as "
              "much as one at the end, so every key with the same number of 1 bits "
@@ -362,19 +361,19 @@ EXPLANATIONS = {
         ],
         [   # question 3
             ("The leakage model for timing: each 1 bit makes the lock do an extra "
-             "multiply after its square, and every multiply adds the same time, t_M. "
-             "So T = 16 × t_S + HW × t_M, where HW is the Hamming weight of the key "
+             "multiply after its square, and every multiply adds the same time, M. "
+             "So T = 16 × S + HW × M, where HW is the Hamming weight of the key "
              "(its number of 1 bits)."),
-            ("Every key does 16 squares, so first subtract 16 × t_S from the mean "
+            ("Every key does 16 squares, so first subtract 16 × S from the mean "
              "time: what is left over is the time spent on multiplies."),
-            ("Then divide that leftover by t_M to get the number of multiplies, which"
+            ("Then divide that leftover by M to get the number of multiplies, which"
              " is the number of 1 bits. Round to a whole number, because jitter "
              "leaves a small remainder."),
         ],
         [   # question 4
             ("No. Both keys do 16 squares and 6 multiplies, so on average they take "
              "exactly the same time."),
-            ("The lock's timing leakage model is T = 16 × t_S + HW × t_M: the total "
+            ("The lock's timing leakage model is T = 16 × S + HW × M: the total "
              "time depends only on the key's Hamming weight - HOW MANY bits are 1 (how"
              " many multiplies are done) - not on the order in which they are done."),
             ("So timing cannot tell you where the 1 bits are, and cannot tell these "
@@ -456,26 +455,26 @@ EXPLANATIONS = {
              "for the noise to drop well below the signal."),
         ],
         [   # question 4
-            ("Square-and-multiply-always does a multiply on every key bit. On a 0 bit"
-             " the result of that multiply is thrown away, so the answer is still "
-             "correct."),
-            ("Every key then does 16 squares and 16 multiplies and takes the same "
-             "time, so the Level 1 timing attack has nothing to measure."),
-            ("In the power trace every bit shows the same square-plus-multiply "
-             "pattern, so 0 bits and 1 bits look identical and power analysis can't "
-             "read them either."),
+            ("The signal-to-noise ratio (SNR) compares the size of the signal, the "
+             "square and multiply blocks, with the size of the random noise. In a "
+             "single trace the noise is as large as the blocks, so the SNR is low."),
+            ("Averaging many traces shrinks the random noise, by about the square "
+             "root of the number of traces."),
+            ("The lock does exactly the same work on every run, so its signal repeats "
+             "and keeps its full size in the average. The noise shrinks and the signal"
+             " doesn't, so the SNR rises: four times the traces doubles it."),
         ],
         [   # question 5
             ("The game's leakage model is the Hamming weight model: each block's "
              "height follows the number of 1 bits in the data word being processed. "
              "That data changes from block to block, so the heights move about, but "
              "they follow the data, not the key bit."),
-            ("The protected lock does a square and a multiply on every bit, so every "
-             "bit shows the same square-plus-multiply pattern: there is no difference"
-             " between 0 and 1 bits for an attacker to find, in time or in power."),
-            ("Averaging only removes random noise. It can make a hidden difference "
-             "visible, but it cannot create one: with no key-dependent difference in "
-             "the signal, the average looks the same for every key."),
+            ("The key is in the lengths instead: a 1 bit adds a multiply after the "
+             "square, so its segment is longer than the segment of a 0 bit, which is "
+             "a square on its own."),
+            ("In one trace the noise hides where the segments start and end. "
+             "Averaging cancels the random noise while the signal repeats, so the "
+             "segment lengths become clear enough to read."),
         ],
     ],
 }
@@ -567,20 +566,20 @@ SAMPLES = {
     ],
     "level3": [
         "Averaging many traces cancels the random noise while the real pattern stays. "
-        "The protected lock always does a multiply on every bit, even for zeros. "
-        "So every bit looks the same and averaging cannot reveal the key.",
+        "The SNR compares the size of the signal with the noise, and in one trace it is so low that the noise hides the blocks. "
+        "After averaging, a 1 bit is a square followed by a multiply, so the key can be read.",
         "When you average a large number of traces, the random noise cancels out and the blocks appear. "
         "In a single trace the noise is as big as the signal and hides the blocks. "
         "By the Hamming weight model the blocks follow the data, which is identical every run, so they stay after averaging.",
         "The noise shrinks with the square root of the number of traces, so it is halved. "
         "Averaging reduces the random noise but keeps the repeating signal. "
         "With a handful of traces the noise is still larger than the blocks of the signal.",
-        "It does a multiply on every bit and simply throws away the result for zeros. "
-        "That way every key takes the same time so the timing attack learns nothing. "
-        "In the power trace every bit looks the same as well.",
+        "The SNR compares how big the signal is with how big the noise is. "
+        "Averaging many traces reduces the random noise. "
+        "The signal repeats in every trace, so it stays the same size and the SNR goes up.",
         "The leakage model says the height of each block follows the Hamming weight of the data, not the key bit. "
-        "The lock does a multiply on every bit, so every bit looks the same in the trace. "
-        "Averaging does not help because there is no difference left to uncover.",
+        "A 1 bit adds a multiply, so its segment is longer than a 0 bit. "
+        "Averaging cancels the random noise so the segment lengths can be read.",
     ],
 }
 

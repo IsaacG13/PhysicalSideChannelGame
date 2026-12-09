@@ -30,14 +30,19 @@ Notes
 
 PAGES = [
     {
-        "title": "WHY HARDWARE SECURITY MATTERS",
+        "title": "UNDERSTANDING PHYSICAL SIDE CHANNELS",
         "text": [
             "Smart locks, bank cards and phones all keep a secret **key** inside a "
             "tiny chip. The math that protects the key can be practically unbreakable.",
-            "But a chip is a physical object. Every calculation it performs takes "
-            "time and draws power, and someone standing next to it can measure both.",
-            "**Hardware security** is about making sure the device itself does not "
-            "give its secret away, not only the software running on it.",
+            "Although, a chip is a physical object. Every calculation, computation, and "
+            "signal sent takes time and draws power. An attacker with access to a "
+            "leaking chip can easily measure both.",
+            "**Physical side channel security** is about making sure the device itself "
+            "does not physically leak its secret away, not only the software running "
+            "on it.",
+            "The purpose of this game is to introduce you to very fundamental concepts "
+            "surrounding physical side channel attacks, how certain types work, and how "
+            "to analyze a leaking chip under specific conditions.",
         ],
         "figure": "padlock",
     },
@@ -46,12 +51,13 @@ PAGES = [
         "text": [
             "A **side channel** is any unintended signal a device gives off while it "
             "works: how long it takes, how much power it draws, the radio noise it "
-            "emits.",
-            "**Leakage** means that signal depends on the secret. If a key bit changes "
-            "what the chip does, the measurement changes too, and an attacker can read "
-            "the bit from the measurement.",
+            "emits. Even temperature.",
+            "**Leakage** means that a signal depends on the secret. If a key bit changes "
+            "what the chip does, the measurement changes too. An attacker can detect and "
+            "analyze this leakage to read secret bits from the measurement.",
             "In this game you play the attacker. You never see the key or the code, "
-            "only measurements.",
+            "only measurements. Your job is to analyze signal leakage and derive "
+            "information about the chip.",
         ],
         "figure": "leak",
     },
@@ -81,18 +87,21 @@ PAGES = [
     {
         "title": "THE TARGET: A SMART LOCK",
         "text": [
-            "The lock proves who it is using **modular exponentiation**. It scans its "
-            "secret 16-bit key one bit at a time, from the top bit down.",
-            "For every bit it **squares** (S). If the bit is 1, it also **multiplies** "
-            "(M). A 0 bit is just S. A 1 bit is S followed by M.",
-            "So the work the chip does depends on the key. A 1 bit costs extra time, "
-            "which means a key with more 1 bits takes longer to run.",
+            "The smart lock transfers its key using **modular exponentiation**. It scans "
+            "its secret 16-bit key one bit at a time, from the top bit down.",
+            "Every bit is **squared** (S). If the bit is a 1 it is also **multiplied** "
+            "(M). A 0 bit is just S, a 1 bit is S followed by M.",
+            "The work performed by the chip depends on the bits of the key. A 1 bit "
+            "costs extra time, which means a key with more 1 bits takes longer to run.",
+            "The challenges in this game are all seeded, meaning the secret key is "
+            "randomized, which causes the work performed by the chip to change "
+            "accordingly.",
         ],
         "figure": "square_multiply",
     },
     {
         "title": "CHECK YOURSELF",
-        "tf": [     # section 2: hardware security, square-and-multiply
+        "tf": [     # section 2: physical side channels, square-and-multiply
             {"statement": "A multiply happens on every key bit.",
              "answer": False,
              "explanation": "The multiply happens only when the key bit is 1."},
@@ -102,8 +111,8 @@ PAGES = [
             {"statement": "If the math of a cipher is unbreakable, the chip running it "
                           "cannot leak the key.",
              "answer": False,
-             "explanation": "Strong math on leaky hardware is still leaky: the physics "
-                            "of the chip can give the key away."},
+             "explanation": "Strong encryption on leaking hardware is still vulnerable: "
+                            "the physics of the chip can give the key away."},
             {"statement": "A key with more 1 bits takes longer for the lock to process.",
              "answer": True,
              "explanation": "Every 1 bit adds a multiply, and every multiply costs time."},
@@ -114,12 +123,13 @@ PAGES = [
         "text": [
             "A **leakage model** is the attacker's rule for how the data inside a chip "
             "turns into something measurable. It answers the question: if the chip is "
-            "working on this value, what should the measurement look like?",
-            "It comes from how chips are built. Every bit is stored as a voltage, and "
-            "storing or changing a 1 means charging a tiny capacitor, which pulls "
-            "current from the supply. More 1 bits, or more bits that change, means "
-            "more current.",
-            "Two common models: the **Hamming weight** model (power follows the number "
+            "working on value X, what should the measurement look like?",
+            "Leakage models are a byproduct of how chips are built. Every bit is stored "
+            "as a voltage, and storing or changing a 1 means charging a tiny capacitor, "
+            "which pulls current from the supply. The more 1 bits, or bits that change, "
+            "the more current is drawn.",
+            "The two most common fundamental models are the **Hamming weight** model "
+            "(power follows the number "
             "of 1 bits in a value) and the **Hamming distance** model (power follows the "
             "number of bits that flip when one value replaces another).",
         ],
@@ -128,14 +138,16 @@ PAGES = [
     {
         "title": "THE LEAKAGE MODEL IN THIS GAME",
         "text": [
-            "This game uses the **Hamming weight** model. Every operation draws supply "
-            "current, and the height of its block is proportional to the number of 1 "
-            "bits in the 32-bit word being processed.",
+            "This game uses the **Hamming weight** model as our assumption. Every "
+            "operation draws supply current. You will be shown various graphs in this "
+            "game. For rectangular graphs the height of a block is proportional to the "
+            "number of 1 bits in the 32-bit word being processed.",
             "Random 32-bit words have an average Hamming weight of 16, so a typical "
             "block is about 16 units tall, and the height jumps around with the data.",
             "A model also tells you what does NOT leak. The height depends on the "
-            "data, not on the key bit, so you will read the key from something else: "
-            "the length of each block on the oscilloscope-style plot.",
+            "overall number of 1 bits, not the key bit being sampled. So you will read "
+            "the key from something else: the length of each block on the "
+            "oscilloscope-style plot.",
         ],
         "figure": "hamming",
     },
@@ -162,8 +174,12 @@ PAGES = [
         ],
     },
     {
-        "title": "SPA AND SNR",
+        "title": "TIMING, SPA AND SNR",
         "text": [
+            "This game involves three analysis challenges: one on timing, one on SPA, "
+            "and one on SNR.",
+            "**Timing analysis** reads the secret from how long the chip takes. Every 1 "
+            "bit adds a multiply, so a longer run means more 1 bits in the key.",
             "**Simple power analysis (SPA)** reads the secret directly from the shape "
             "of a power trace. A long block (S then M) means a 1 bit. A short block "
             "(S alone) means a 0 bit.",
@@ -171,7 +187,7 @@ PAGES = [
             "with the size of the noise. With a high SNR the pattern is easy to read. "
             "With a low SNR it is buried, and you need extra tricks to dig it out.",
         ],
-        "figure": "trace",
+        "figure": "challenges",
     },
     {
         "title": "CHECK YOURSELF",

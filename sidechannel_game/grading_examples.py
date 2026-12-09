@@ -139,20 +139,20 @@ CORRECT = {'level1': [['Every time the key has a 1 bit the chip has to do an ext
              'on the key. Every operation uses power, so each one appears as a block '
              'on the trace.']],
  'level3': [['The noise is random, so when you average many traces it cancels out, but '
-             'the signal is the same every time so it stays. The protected lock '
-             'multiplies on every bit, even zeros. So all bits look the same and '
-             "averaging can't reveal anything.",
+             'the signal is the same every time so it stays. The SNR compares the '
+             'size of the signal with the size of the noise, and one trace has a low '
+             'SNR. Then a 1 bit shows as a square followed by a multiply.',
              'Averaging reduces the random noise by about the square root of the '
-             'number of traces. The protected lock always does a multiply for each bit '
-             "so there's no difference between 0 and 1 bits to find.",
+             'number of traces. The signal to noise ratio tells you how big the signal '
+             'is next to the noise; in a single trace the noise hides the blocks. Once '
+             'it is clear, a 1 bit has an extra multiply after the square.',
              'Since the noise is random, averaging lots of traces makes it smaller '
-             'while the real pattern stays put. On the protected device '
-             'square-and-multiply-always is used, so every bit has an S and an M and '
-             'the bits are indistinguishable.',
+             'while the real pattern stays put. SNR is the signal size divided by the '
+             'noise size. After averaging, the multiply blocks show which bits are 1.',
              "Random noise averages away over many traces while the lock's signal "
-             'stays the same, so the key shows up. The protected lock always '
-             "multiplies on each bit, so every bit looks the same and there's nothing "
-             'to read.'],
+             'stays the same. A low SNR means the noise is about as large as the '
+             'signal. With enough traces each 1 bit shows a square and a multiply, '
+             'so the key can be read.'],
             ["In one trace the noise is about as big as the signal so you can't see "
              'the blocks. Averaging many traces cancels the random noise. With the '
              'Hamming weight model each block follows the data, and the data is the '
@@ -180,34 +180,33 @@ CORRECT = {'level1': [['Every time the key has a 1 bit the chip has to do an ext
              'The noise halves since it falls with the square root of N. Averaging '
              'cancels the random noise. A few traces still leave noise bigger than the '
              'signal.'],
-            ['Square-and-multiply-always performs a multiply for every bit, and just '
-             'discards the result if the bit is 0. Because every bit takes the same '
-             "work, the total time is the same for every key, so timing doesn't work. "
-             'In the power trace every bit looks identical.',
-             'It always multiplies, even on 0 bits (a dummy multiply). This makes the '
-             'execution time constant, which stops the timing attack. And since each '
-             'bit does S then M, all the bits look the same in the trace.',
-             'Every bit gets a square and a multiply no matter what. The run time no '
-             'longer depends on the key, defeating timing attacks. Power analysis '
-             'fails because 0 and 1 bits have identical patterns.',
-             'It does a dummy multiply on 0 bits so every bit has a multiply. That '
-             'makes the time the same for all keys, so timing fails. All the bits look '
-             'identical in the power trace too.'],
+            ['The SNR compares the size of the signal with the size of the noise. '
+             'Averaging many traces cancels the random noise. The signal repeats '
+             'exactly in every trace so it stays the same size, and the SNR goes up.',
+             'Signal to noise ratio is how big the useful signal is next to the noise. '
+             'When you average traces the noise shrinks like 1/sqrt(N). The blocks are '
+             'identical every run, so they keep their size and the SNR improves.',
+             'It is the ratio of the signal (the blocks) to the noise. Averaging '
+             'reduces the noise because it is random. The pattern is the same every '
+             'time, so the signal stays while the noise falls.',
+             'SNR measures the signal against the noise. Averaging lots of traces '
+             'makes the random noise smaller. The lock repeats the same operations '
+             'every run, so the signal does not shrink and the ratio rises.'],
             ['The leakage model says each height follows the Hamming weight of the '
-             'data being processed. Every bit does a multiply so every bit looks the '
-             'same in the trace. Averaging only removes noise, and there is no '
-             "difference between bits to reveal, so it doesn't help.",
-             'The block heights follow the hamming weight of the data, not the key. '
-             "The extra multiplies make 0 bits and 1 bits identical. Averaging won't "
-             "help because averaging cannot create a difference that isn't there.",
+             'data being processed, not the key bit. A 1 bit adds a multiply, so its '
+             'segment is longer. Averaging cancels the random noise so the lengths can '
+             'be read.',
+             'The block heights follow the hamming weight of the data. The key is in '
+             'the length: a multiply makes a 1 bit segment longer than a 0 bit. '
+             'Averaging many traces removes the noise.',
              'In the Hamming weight model the height depends on the number of 1s in '
-             'the value being worked on. Always multiplying means all bits produce the '
-             'same S+M pattern. Even with infinite traces, averaging just gives a '
-             "cleaner trace where every bit looks the same, so the key can't be read.",
+             'the value being worked on. You read the bits from the duration of each '
+             'segment, since a 1 bit has an extra multiply. Averaging makes the random '
+             'noise cancel out so the segments become clear.',
              'The heights come from the data the chip is processing, through its '
-             'hamming weight. All bits look the same since each one is a square and a '
-             "multiply. Averaging only reduces noise; it can't help because there's no "
-             "difference to find."]]}
+             'hamming weight. Segments with a multiply are longer, and those are the '
+             '1 bits. Averaging reduces the noise until you can see the segment '
+             'lengths.']]}
 
 # (level, question number) -> an answer with a mistake in it
 WRONG = {('level1', 1): 'A multiply happens when a bit is 1, so the time tells you exactly '
@@ -216,8 +215,8 @@ WRONG = {('level1', 1): 'A multiply happens when a bit is 1, so the time tells y
                 'different places in each key.',
  ('level2', 3): 'Taller blocks mean that the key bit is a 1 and shorter blocks mean '
                 'the key bit is a 0.',
- ('level3', 1): 'Averaging traces makes the noise cancel out so you can read the key '
-                'from the standard lock and from the protected lock as well.',
+ ('level3', 1): 'Averaging traces makes the signal bigger while the noise stays the '
+                'same, so you can read the key.',
  ('level3', 3): 'If you average four times as many traces the noise gets four times '
                 'bigger, which makes it harder to read the key.'}
 
